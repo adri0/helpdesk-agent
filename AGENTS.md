@@ -1,4 +1,4 @@
-# Instructions for Claude
+# Instructions for coding agents
 
 ## Commits
 - Do not add a "Co-Authored-By" trailer to commit messages.
