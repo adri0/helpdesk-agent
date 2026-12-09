@@ -7,6 +7,7 @@ v1/
 ├── helpdesk/
 │   ├── __init__.py      # lets `adk run` / `adk web` find the agent
 │   ├── agent.py         # the agent: this is the code slide
+│   ├── tools.py         # lookup_order and the stand-in order data
 │   └── .env.example     # copy to .env and add a Gemini API key
 ├── trace.py             # runs one message and prints every Event
 └── requirements.txt     # google-adk 2.x (tested with 2.16.0)
@@ -60,4 +61,4 @@ This is the main message of section 1:
 
 ## Notes
 - The model is `gemini-3.5-flash`. To use another provider, change `model` in `agent.py` (for example, through LiteLLM).
-- `ORDERS` is a stand-in for a real database. In v2 the tools grow (MCP knowledge base), and a guardrail callback is added.
+- `ORDERS` in `tools.py` is a stand-in for a real database. In v2 the tools grow (MCP knowledge base), and a guardrail callback is added.
