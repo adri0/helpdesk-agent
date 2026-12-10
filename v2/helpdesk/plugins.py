@@ -17,5 +17,7 @@ class ToolAuditPlugin(BasePlugin):
     async def before_tool_callback(
         self, *, tool: BaseTool, tool_args: dict[str, Any], tool_context: ToolContext
     ) -> dict | None:
-        print(f"  [tool_audit] {tool_context.agent_name} → {tool.name}({json.dumps(tool_args)})")
-        return None  # only log: let the tool run
+        print(
+            f"[tool_audit] {tool_context.agent_name} → {tool.name}({json.dumps(tool_args)})"
+        )
+        return None

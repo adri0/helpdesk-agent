@@ -1,5 +1,6 @@
 """Callbacks: code that runs before or after the agent's model and tool calls."""
 
+import logging
 import re
 
 from google.adk.agents.callback_context import CallbackContext
@@ -12,7 +13,9 @@ CARD_NUMBER = re.compile(r"\b(?:\d[ -]?){12,18}\d\b")
 
 
 def looks_like_card_number(text: str) -> bool:
-    """True if the text holds a number that passes the Luhn check."""
+    """
+    True if the text holds a number that passes the Luhn check.
+    """
     for match in CARD_NUMBER.finditer(text):
         digits = [int(d) for d in re.sub(r"\D", "", match.group())]
         total = sum(
@@ -27,7 +30,8 @@ def looks_like_card_number(text: str) -> bool:
 def block_card_numbers(
     callback_context: CallbackContext, llm_request: LlmRequest
 ) -> LlmResponse | None:
-    """Stop before the model call if the customer sent a card number.
+    """
+    Stop before the model call if the customer sent a card number.
 
     Returning None lets the model call go ahead. Returning an LlmResponse
     skips the model: ADK uses this response instead, so the card number
@@ -35,9 +39,20 @@ def block_card_numbers(
     """
     message = callback_context.user_content
     text = " ".join(p.text or "" for p in (message.parts if message else []))
+
     if not looks_like_card_number(text):
         return None
-    return LlmResponse(content=types.Content(role="model", parts=[types.Part(
-        text="For your security, please don't send card numbers here. "
-             "I can help with your order using just the order number."
-    )]))
+
+    logging.info("Callback called `block_card_numbers`")
+
+    return LlmResponse(
+        content=types.Content(
+            role="model",
+            parts=[
+                types.Part(
+                    text="For your security, please don't send card numbers here. "
+                    "I can help with your order using just the order number."
+                )
+            ],
+        )
+    )

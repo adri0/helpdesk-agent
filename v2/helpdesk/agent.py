@@ -1,30 +1,15 @@
 """v2 of the helpdesk agent: more tools (over MCP), a guardrail and a plugin."""
 
-import os
-import sys
-
 from google.adk import Agent
 from google.adk.apps import App
-from google.adk.tools.mcp_tool import McpToolset, StdioConnectionParams
-from mcp import StdioServerParameters
 
-from .guardrails import block_card_numbers
-from .plugins import ToolAuditPlugin
-from .tools import lookup_order
-
-# The help-article knowledge base, as a local MCP server started over stdio.
-help_articles = McpToolset(
-    connection_params=StdioConnectionParams(
-        server_params=StdioServerParameters(
-            command=sys.executable,
-            args=[os.path.join(os.path.dirname(__file__), "help_articles_server.py")],
-        ),
-    ),
-)
+from helpdesk.guardrails import block_card_numbers
+from helpdesk.plugins import ToolAuditPlugin
+from helpdesk.tools import help_articles, lookup_order
 
 root_agent = Agent(
     name="helpdesk",
-    model="gemini-3.5-flash",
+    model="gemini-3.5-flash-lite",
     description="Answers customer questions about orders and how the shop works.",
     instruction=(
         "You are the helpdesk of an online shop. "
@@ -33,11 +18,10 @@ root_agent = Agent(
         "articles. Answer in one or two friendly sentences. "
         "If they ask about an order without a number, ask for it."
     ),
-    tools=[lookup_order, help_articles],      # a function and an MCP server
-    before_model_callback=block_card_numbers,  # guardrail for this agent
+    tools=[lookup_order, help_articles],
+    before_model_callback=block_card_numbers,
     output_key="last_reply",
 )
 
-# An App bundles the agent with plugins that apply to every agent in it.
-# adk run / adk web pick up `app` when it exists.
+
 app = App(name="helpdesk", root_agent=root_agent, plugins=[ToolAuditPlugin()])

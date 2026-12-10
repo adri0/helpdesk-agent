@@ -12,17 +12,17 @@ ARTICLES = [
     {
         "title": "Changing your delivery address",
         "body": "You can change the address until the order ships: open "
-                "My orders, pick the order and choose Edit address.",
+        "My orders, pick the order and choose Edit address.",
     },
     {
         "title": "Returns and refunds",
         "body": "Items can be returned within 30 days. Refunds reach your "
-                "original payment method 5 to 7 days after we receive the item.",
+        "original payment method 5 to 7 days after we receive the item.",
     },
     {
         "title": "Resetting your password",
         "body": "Choose Forgot password on the sign-in page and follow the "
-                "link we email you. The link is valid for one hour.",
+        "link we email you. The link is valid for one hour.",
     },
 ]
 
@@ -42,7 +42,8 @@ def search_help_articles(query: str) -> list[dict]:
     """
     words = {w for w in query.lower().split() if len(w) > 3}
     return [
-        a for a in ARTICLES
+        a
+        for a in ARTICLES
         if words & set((a["title"] + " " + a["body"]).lower().split())
     ]
 
