@@ -7,8 +7,8 @@ v2/
 ├── helpdesk/
 │   ├── __init__.py
 │   ├── agent.py                  # the agent and the App: this is the code slide
-│   ├── tools.py                  # lookup_order (unchanged from v1)
-│   ├── help_articles_server.py   # a tiny local MCP server (new)
+│   ├── tools.py                  # lookup_order and the help_articles McpToolset (new)
+│   ├── help_articles_mcp.py      # a tiny local MCP server (new)
 │   ├── guardrails.py             # block_card_numbers callback (new)
 │   ├── plugins.py                # ToolAuditPlugin (new)
 │   └── .env.example
@@ -20,7 +20,7 @@ v2/
 
 | Addition | Where | Concept |
 |---|---|---|
-| `search_help_articles` from an MCP server | `help_articles_server.py`, `McpToolset` in `agent.py` | MCP tools plug in next to function tools, and the agent uses them the same way. |
+| `search_help_articles` from an MCP server | `help_articles_mcp.py`, `McpToolset` in `tools.py` | MCP tools plug in next to function tools, and the agent uses them the same way. |
 | `block_card_numbers` | `guardrails.py`, `before_model_callback` in `agent.py` | A callback runs before every model call of one agent. Returning a response skips the model. |
 | `ToolAuditPlugin` | `plugins.py`, `App(plugins=[...])` in `agent.py` | A plugin has the same kind of hooks, but applies to every agent in the app. |
 

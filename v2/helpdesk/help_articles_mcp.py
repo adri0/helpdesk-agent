@@ -3,7 +3,7 @@
 The agent starts it as a subprocess and talks to it over stdio, so nothing
 is hosted. Any other MCP server (local or remote) plugs in the same way.
 
-Run it on its own to check it starts:  python help_articles_server.py
+Run it on its own to check it starts:  python help_articles_mcp.py
 """
 
 from mcp.server.mcpserver import MCPServer
