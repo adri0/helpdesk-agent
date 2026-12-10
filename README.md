@@ -5,5 +5,6 @@ A support-ticket helpdesk agent built with [Google ADK](https://adk.dev) 2.x, on
 | Version | What it adds | Concept |
 |---|---|---|
 | [v1](v1/) | One agent, one tool (`lookup_order`) | Anatomy of an ADK agent: Agent, Runner, Events, State |
+| [v2](v2/) | Help articles over MCP, a card-number guardrail, a tool-audit plugin | Giving the agent capabilities: tools, MCP, callbacks, plugins |
 
-Later versions (MCP tools and callbacks, sub-agents, workflows with human approval, memory, production) will be added as the talk develops.
+Later versions (sub-agents, workflows with human approval, memory, production) will be added as the talk develops.
