@@ -39,6 +39,7 @@
 .two { display: grid; grid-template-columns: 17rem 1fr; gap: 1.75rem; align-items: start; }
 .two.widecode { grid-template-columns: 15rem 1fr; }
 .twoeq { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: start; }
+.twoeq.wideleft { grid-template-columns: 1.25fr 1fr; }
 .col { display: flex; flex-direction: column; gap: 0.45rem; min-width: 0; }
 .col > h3 { margin-bottom: 0.25rem; }
 

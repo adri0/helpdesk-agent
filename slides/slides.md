@@ -362,6 +362,49 @@ This is the classic ADK pattern and the left side of our spectrum. The coordinat
 -->
 
 ---
+routeAlias: transfer
+---
+
+# Under the hood, a transfer is just a tool call
+
+<div class="twoeq wideleft">
+<div class="col code-sm">
+<h3>What <code>tech</code>'s model sees</h3>
+
+```text {*|1-3|5-12|14}
+You are an agent. Your internal name is "tech".
+The description about you is "How-to questions about
+using the shop: accounts, passwords, delivery ...".
+
+You have a list of other agents to transfer to:
+
+Agent name: helpdesk
+Agent description:
+
+Agent name: billing
+Agent description: Orders, delivery status, charges,
+payments and refunds.
+
++ tool: transfer_to_agent(agent_name)
+```
+
+<p class="src">added by ADK because of sub_agents=[billing, tech]</p>
+</div>
+<div class="col">
+<p class="pt">Every agent in the tree gets a <b>transfer_to_agent</b> tool and this generated prompt block</p>
+<p class="pt"><b>Targets</b>: its sub_agents, its parent and its peers, so <code>tech</code> can hand a billing question straight to <code>billing</code></p>
+<p class="pt"><b>Opt out</b>: disallow_transfer_to_parent, disallow_transfer_to_peers</p>
+<p class="pt"><b>AgentTool</b> adds none of this: the specialist is a plain tool with one <code>request</code> argument</p>
+</div>
+</div>
+
+<p class="lede">Descriptions are routing prompts: they are copied verbatim into other agents' prompts.</p>
+
+<!--
+This is what sub_agents actually does. A transfer is not a special mechanism, it is a tool call. For every agent in the tree, ADK adds a transfer_to_agent tool and a generated block in the system prompt: the agent's own name and description, then the name and description of every agent it may transfer to. Those targets are its own sub_agents (tech has none), its parent (helpdesk, unless disallow_transfer_to_parent=True) and its peers (billing, unless disallow_transfer_to_peers=True). So tech can hand a billing question straight to billing: the tree is an LLM-driven graph, not a strict hierarchy. Note helpdesk's empty description line: v3's coordinator has no description yet, and it shows up empty in the specialists' prompts (fixed in v4). Contrast with AgentTool: none of this is added; the specialist becomes a plain function tool whose description is the tool description, with one request argument, and it can't hand off to anyone. Source: ADK 2.16, flows/llm_flows/extensions/_agent_transfer.py.
+-->
+
+---
 routeAlias: workflow
 ---
 
