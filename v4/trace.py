@@ -5,8 +5,9 @@
     python trace.py --offline --approve no # answer the approval without a prompt
     python trace.py "I want a refund for order A-1042"
 
-When the workflow pauses for approval, the script asks you (the approver)
-in the terminal, then resumes the same session with your answer.
+When a refund pauses for approval, the script switches to the back office:
+it finds the pending request in the stored session, asks you (as a staff
+member) to decide, and resumes the customer's session with the decision.
 Lines starting with [tool_audit] come from the plugin.
 """
 
@@ -117,7 +118,7 @@ def describe(event) -> str:
     lines = []
     for part in (event.content.parts if event.content else []) or []:
         if part.function_call and part.function_call.name == "adk_request_input":
-            lines.append("PAUSED        waiting for a person to approve")
+            lines.append("PAUSED        waiting for a staff decision (not shown to the customer)")
         elif part.function_call:
             lines.append(f"tool call     {part.function_call.name}"
                          f"({json.dumps(dict(part.function_call.args))})")
@@ -136,9 +137,8 @@ def describe(event) -> str:
     return "\n".join(f"  {l}" for l in lines)
 
 
-async def run(runner: Runner, session_id: str, message: types.Content, counter: list[int]):
-    """Run one turn; return the pending approval request, if the workflow paused."""
-    pending = None
+async def run(runner: Runner, session_id: str, message: types.Content, counter: list[int]) -> None:
+    """Run one turn and print its events."""
     async for event in runner.run_async(
         user_id="customer-1", session_id=session_id, new_message=message
     ):
@@ -149,28 +149,49 @@ async def run(runner: Runner, session_id: str, message: types.Content, counter: 
         node = event.node_info.path.split("/")[-1].split("@")[0] if event.node_info else "-"
         print(f"Event {counter[0]} · node={node} · author={event.author}")
         print(body)
+
+
+async def pending_approvals(sessions: InMemorySessionService, session_id: str):
+    """Approval requests in a stored session that nobody has answered yet."""
+    session = await sessions.get_session(
+        app_name="helpdesk", user_id="customer-1", session_id=session_id)
+    asked, answered = {}, set()
+    for event in session.events:
         for call in event.get_function_calls():
-            if event.long_running_tool_ids and call.id in event.long_running_tool_ids:
-                pending = call
-    return pending
+            if call.name == "adk_request_input":
+                asked[call.id] = call
+        for response in event.get_function_responses():
+            answered.add(response.id)
+    return [call for call_id, call in asked.items() if call_id not in answered]
+
+
+async def staff_review(runner, sessions, session_id: str, answer: str | None, counter) -> None:
+    """The back office: finds the paused workflow in the session store and answers it.
+
+    This is a different person from the customer. In a real app it would be a
+    staff tool reading the same session service; here it runs in the same script.
+    """
+    for call in await pending_approvals(sessions, session_id):
+        print("\n  ---- BACK OFFICE (a staff member, not the customer) ----")
+        print(f"  {call.args['message']}")
+        decision = answer or input("  Approve? yes/no: ").strip().lower()
+        if answer:
+            print(f"  Approve? yes/no: {decision}")
+        response = {"approved": decision in ("yes", "y"), "reviewer": "dana@shop.example"}
+        print(f"  Resuming the customer's session with {json.dumps(response)}")
+        print("  ---- back to the customer's conversation ----\n")
+        reply = types.Content(role="user", parts=[types.Part(function_response=types.FunctionResponse(
+            id=call.id, name=call.name, response=response))])
+        await run(runner, session_id, reply, counter)
 
 
 async def ask(runner, sessions, message: str, approve_answer: str | None) -> None:
     session = await sessions.create_session(app_name="helpdesk", user_id="customer-1")
     print(f"\nUSER: {message}")
     counter = [0]
-    pending = await run(runner, session.id,
-                        types.Content(role="user", parts=[types.Part(text=message)]), counter)
-    if pending is None:
-        return
-    print(f"\n  APPROVER, the workflow asks:\n    " + pending.args["message"].replace("\n", "\n    "))
-    answer = approve_answer or input("  Your answer: ")
-    if approve_answer:
-        print(f"  Your answer: {answer}")
-    print("  (resuming the same session...)\n")
-    reply = types.Content(role="user", parts=[types.Part(function_response=types.FunctionResponse(
-        id=pending.id, name=pending.name, response={"result": answer}))])
-    await run(runner, session.id, reply, counter)
+    await run(runner, session.id,
+              types.Content(role="user", parts=[types.Part(text=message)]), counter)
+    await staff_review(runner, sessions, session.id, approve_answer, counter)
 
 
 async def main(messages: list[str], offline: bool, approve_answer: str | None) -> None:
@@ -192,6 +213,6 @@ if __name__ == "__main__":
     p.add_argument("--offline", action="store_true",
                    help="use scripted models instead of Gemini (no API key needed)")
     p.add_argument("--approve", choices=["yes", "no"],
-                   help="answer the approval request without asking")
+                   help="the staff decision, instead of asking in the terminal")
     args = p.parse_args()
     asyncio.run(main([args.message] if args.message else EXAMPLES, args.offline, args.approve))
