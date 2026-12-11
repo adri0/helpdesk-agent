@@ -56,6 +56,6 @@ REFUNDS: dict[str, float] = {}
 
 
 def issue_refund(order_id: str, amount_eur: float) -> dict:
-    """Refund an order. Only the workflow calls this, after a person approves."""
+    """Refund an order. Only the workflow calls this, after the customer confirms."""
     REFUNDS[order_id] = amount_eur
     return {"order_id": order_id, "amount_eur": amount_eur, "status": "refunded"}

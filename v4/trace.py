@@ -2,12 +2,11 @@
 
     python trace.py                        # four example messages, Gemini
     python trace.py --offline              # scripted models, no API key
-    python trace.py --offline --approve no # answer the approval without a prompt
+    python trace.py --offline --confirm no # answer the confirmation without a prompt
     python trace.py "I want a refund for order A-1042"
 
-When a refund pauses for approval, the script switches to the back office:
-it finds the pending request in the stored session, asks you (as a staff
-member) to decide, and resumes the customer's session with the decision.
+When a refund pauses for confirmation, the script shows you the question
+as the customer, then resumes the same session with your answer.
 Lines starting with [tool_audit] come from the plugin.
 """
 
@@ -118,7 +117,7 @@ def describe(event) -> str:
     lines = []
     for part in (event.content.parts if event.content else []) or []:
         if part.function_call and part.function_call.name == "adk_request_input":
-            lines.append("PAUSED        waiting for a staff decision (not shown to the customer)")
+            lines.append("PAUSED        waiting for the customer to confirm")
         elif part.function_call:
             lines.append(f"tool call     {part.function_call.name}"
                          f"({json.dumps(dict(part.function_call.args))})")
@@ -151,8 +150,8 @@ async def run(runner: Runner, session_id: str, message: types.Content, counter: 
         print(body)
 
 
-async def pending_approvals(sessions: InMemorySessionService, session_id: str):
-    """Approval requests in a stored session that nobody has answered yet."""
+async def pending_confirmation(sessions: InMemorySessionService, session_id: str):
+    """The confirmation request the workflow paused on, if nobody answered it yet."""
     session = await sessions.get_session(
         app_name="helpdesk", user_id="customer-1", session_id=session_id)
     asked, answered = {}, set()
@@ -162,46 +161,37 @@ async def pending_approvals(sessions: InMemorySessionService, session_id: str):
                 asked[call.id] = call
         for response in event.get_function_responses():
             answered.add(response.id)
-    return [call for call_id, call in asked.items() if call_id not in answered]
+    pending = [call for call_id, call in asked.items() if call_id not in answered]
+    return pending[-1] if pending else None
 
 
-async def staff_review(runner, sessions, session_id: str, answer: str | None, counter) -> None:
-    """The back office: finds the paused workflow in the session store and answers it.
-
-    This is a different person from the customer. In a real app it would be a
-    staff tool reading the same session service; here it runs in the same script.
-    """
-    for call in await pending_approvals(sessions, session_id):
-        print("\n  ---- BACK OFFICE (a staff member, not the customer) ----")
-        print(f"  {call.args['message']}")
-        decision = answer or input("  Approve? yes/no: ").strip().lower()
-        if answer:
-            print(f"  Approve? yes/no: {decision}")
-        response = {"approved": decision in ("yes", "y"), "reviewer": "dana@shop.example"}
-        print(f"  Resuming the customer's session with {json.dumps(response)}")
-        print("  ---- back to the customer's conversation ----\n")
-        reply = types.Content(role="user", parts=[types.Part(function_response=types.FunctionResponse(
-            id=call.id, name=call.name, response=response))])
-        await run(runner, session_id, reply, counter)
-
-
-async def ask(runner, sessions, message: str, approve_answer: str | None) -> None:
+async def ask(runner, sessions, message: str, confirm_answer: str | None) -> None:
     session = await sessions.create_session(app_name="helpdesk", user_id="customer-1")
     print(f"\nUSER: {message}")
     counter = [0]
     await run(runner, session.id,
               types.Content(role="user", parts=[types.Part(text=message)]), counter)
-    await staff_review(runner, sessions, session.id, approve_answer, counter)
+    call = await pending_confirmation(sessions, session.id)
+    if call is None:
+        return
+    print(f"\n  HELPDESK: {call.args['message']}")
+    answer = confirm_answer or input("  USER: ")
+    if confirm_answer:
+        print(f"  USER: {answer}")
+    print("  (the answer resumes the paused workflow in the same session)\n")
+    reply = types.Content(role="user", parts=[types.Part(function_response=types.FunctionResponse(
+        id=call.id, name=call.name, response={"result": answer}))])
+    await run(runner, session.id, reply, counter)
 
 
-async def main(messages: list[str], offline: bool, approve_answer: str | None) -> None:
+async def main(messages: list[str], offline: bool, confirm_answer: str | None) -> None:
     if offline:
         use_scripted_models(app.root_agent)
     sessions = InMemorySessionService()
     runner = Runner(app=app, session_service=sessions)
     try:
         for message in messages:
-            await ask(runner, sessions, message, approve_answer)
+            await ask(runner, sessions, message, confirm_answer)
     finally:
         await runner.close()  # also stops the MCP server subprocess
 
@@ -212,7 +202,7 @@ if __name__ == "__main__":
     p.add_argument("message", nargs="?", help="one message instead of the examples")
     p.add_argument("--offline", action="store_true",
                    help="use scripted models instead of Gemini (no API key needed)")
-    p.add_argument("--approve", choices=["yes", "no"],
-                   help="the staff decision, instead of asking in the terminal")
+    p.add_argument("--confirm", choices=["yes", "no"],
+                   help="the customer's answer to the confirmation, instead of asking")
     args = p.parse_args()
-    asyncio.run(main([args.message] if args.message else EXAMPLES, args.offline, args.approve))
+    asyncio.run(main([args.message] if args.message else EXAMPLES, args.offline, args.confirm))

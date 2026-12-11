@@ -7,7 +7,7 @@ A support-ticket helpdesk agent built with [Google ADK](https://adk.dev) 2.x, on
 | [v1](v1/) | One agent, one tool (`lookup_order`) | Anatomy of an ADK agent: Agent, Runner, Events, State |
 | [v2](v2/) | Help articles over MCP, a card-number guardrail, a tool-audit plugin | Giving the agent capabilities: tools, MCP, callbacks, plugins |
 | [v3](v3/) | A `helpdesk` coordinator with `billing` and `tech` specialists, wired as sub_agents or as AgentTools | Composing agents with an LLM: transfer vs AgentTool |
-| [v4](v4/) | A `triage` Workflow in front: code routes and applies the refund policy, a person approves every refund, other messages go to the v3 coordinator | Composing agents with code: Workflow, routes, state, human in the loop |
+| [v4](v4/) | A `triage` Workflow in front: code routes and applies the refund policy, the customer confirms before the refund is issued, other messages go to the v3 coordinator | Composing agents with code: Workflow, routes, state, human in the loop |
 
 Later versions (memory, production) will be added as the talk develops.
 

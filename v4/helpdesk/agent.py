@@ -5,17 +5,18 @@ The graph, in words:
 - classify (LLM) → route_ticket: refunds go down the workflow,
   everything else goes to the v3 helpdesk coordinator.
 - check_refund applies the refund policy in code.
-- draft_reply (LLM) writes the reply, approve pauses for a person,
-  refund_if_approved issues the refund, send_reply shows the answer.
+- confirm echoes the order and pauses until the customer confirms,
+  refund_if_confirmed issues the refund, draft_reply (LLM) writes the
+  reply, send_reply shows the answer.
 """
 
 from google.adk import Workflow
 from google.adk.apps import App
 
 from helpdesk.nodes import (
-    approve,
     check_refund,
-    refund_if_approved,
+    confirm,
+    refund_if_confirmed,
     route_ticket,
     screen,
     send_reply,
@@ -34,8 +35,10 @@ root_agent = Workflow(
         (screen, {"OK": classify, "BLOCKED": send_reply}),
         (classify, route_ticket),
         (route_ticket, {"REFUND": check_refund, "OTHER": helpdesk}),
-        (check_refund, {"ELIGIBLE": draft_reply, "NOT_ELIGIBLE": send_reply}),
-        (draft_reply, approve, refund_if_approved, send_reply),
+        (check_refund, {"ELIGIBLE": confirm, "NOT_ELIGIBLE": send_reply}),
+        (confirm, refund_if_confirmed),
+        (refund_if_confirmed, {"REFUNDED": draft_reply, "CANCELLED": send_reply}),
+        (draft_reply, send_reply),
     ],
 )
 
