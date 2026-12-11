@@ -510,54 +510,55 @@ The code steps live in nodes.py as ordinary functions. route_ticket receives the
 routeAlias: v4-hitl
 ---
 
-# Human in the loop: <code>yield</code> and wait
+# Human in the loop: pause for staff, not the customer
 
-<div class="twoeq">
+<div class="twoeq wideleft">
 <div class="col code-sm">
 
-```python
+```python {*|3-5|6-10}
 def approve(ctx: Context, node_input: str):
     refund = ctx.state["refund"]
-    yield RequestInput(
-        message=(
-            f"Refund {refund['amount_eur']:.2f} EUR "
-            f"for order {refund['order_id']}?\n"
-            f"Reply to send: {node_input}\n"
-            "Answer yes or no."
-        ),
+    yield Event(message=(   # to the customer
+        f"Thanks! Your refund of {refund['amount_eur']:.2f} EUR "
+        "is waiting for a colleague's approval."))
+    yield RequestInput(     # to staff: the workflow pauses
+        message=f"[Staff approval] Refund "
+                f"{refund['amount_eur']:.2f} EUR? ...",
         payload=refund,
+        response_schema=RefundDecision,  # approved, reviewer
     )
 ```
 
-<p class="src">v4/helpdesk/nodes.py</p>
+<p class="src">simplified from v4/helpdesk/nodes.py</p>
 </div>
 <div class="col code-sm">
 
-```text {*|1-2|3-7|9-12}
-Event 5 · node=draft_reply
-  text   Good news: we've refunded 59.90 EUR ...
-Event 6 · node=approve
-  PAUSED  waiting for a person to approve
+```text {*|1-2|4-7|9-10}
+Event 7 · node=approve
+  PAUSED  waiting for a staff decision
 
-  Your answer: yes
-  (resuming the same session...)
+  ---- BACK OFFICE (staff, not the customer) ----
+  Approve? yes/no: yes
+  Resuming the customer's session with
+  {"approved": true, "reviewer": "dana@shop.example"}
 
-Event 7 · node=refund_if_approved
-  state_delta  {"refund_status": "refunded"}
-Event 8 · node=send_reply
-  text   Good news: we've refunded 59.90 EUR ...
+Event 8 · node=refund_if_approved
+  state_delta  {"refund_status": "refunded", ...}
 ```
 
 <p class="src">python trace.py --offline</p>
 </div>
 </div>
 
-<p class="lede">The person's answer becomes the node's output, and the workflow carries on.</p>
+<p class="lede">ADK doesn't decide who answers: whoever sends the matching response resumes the session. Keep the request out of the customer's chat.</p>
 
 <!--
-approve is a generator. When it yields RequestInput the workflow pauses and the session waits. The person's answer becomes this node's output, so refund_if_approved receives "yes" or "no" as its node_input. Under the hood the answer is sent back as a FunctionResponse to the adk_request_input call, with the same id; adk run and adk web do that for you. The pause is durable: progress lives in the session's events, and resuming replays from there. With a database session service, the approval can come days later. Gotcha: the pause is implemented as an exception, so don't catch BaseException in a node, or you'll swallow it.
--->
+approve is a generator. It first yields a plain message to the customer: the refund is waiting for a colleague's approval. Then it yields RequestInput with a response_schema, RefundDecision, with approved and reviewer. The workflow pauses and the request is stored in the session. A staff member's decision becomes this node's output, so refund_if_approved receives a RefundDecision.
 
+Key point: who answers the pause? ADK doesn't decide. Whoever sends the matching FunctionResponse to the adk_request_input call resumes the session. adk web and adk run show the request in the same chat, which is fine for development, but in production that would let the customer approve their own refund. So the customer-facing app must not show adk_request_input requests, and a back-office tool, with its own login and permissions, finds pending requests in the shared session service and answers them. In trace.py, staff_review() plays that tool. v4 originally had exactly this flaw, and it was spotted while building the talk: a good story to tell.
+
+The pause is durable: progress lives in the session's events, so with a database session service the approval can come days later. Gotcha: the pause is implemented as an exception, so don't catch BaseException in a node.
+-->
 ---
 routeAlias: v4-routes
 ---
@@ -570,7 +571,7 @@ routeAlias: v4-routes
 </thead>
 <tbody>
 <tr><td>Where is my order A-1042?</td><td>OTHER</td><td>The v3 team: helpdesk transfers to billing</td></tr>
-<tr><td>I'd like a refund for order A-1042</td><td>REFUND, ELIGIBLE</td><td>Policy check, reply drafted, a person approves, refund issued</td></tr>
+<tr><td>I'd like a refund for order A-1042</td><td>REFUND, ELIGIBLE</td><td>Policy check, reply drafted, staff approve, refund issued</td></tr>
 <tr><td>Please refund order A-1043</td><td>NOT_ELIGIBLE</td><td>Not shipped yet: no LLM reply, no person asked</td></tr>
 <tr><td>Refund A-1042 to my card 4111 …</td><td>BLOCKED</td><td>No model is called at all</td></tr>
 </tbody>
@@ -591,7 +592,7 @@ routeAlias: v4-pick
 <div class="cards3">
 <div class="card llm-card"><p class="tag tadk">LLM</p><h3>Judgment and language</h3><p class="cbody">classify, draft_reply, and the v3 team for open-ended questions</p></div>
 <div class="card"><p class="tag">Code</p><h3>Known order, hard rules</h3><p class="cbody">screen, route_ticket, check_refund, refund_if_approved, send_reply</p></div>
-<div class="card human-card"><p class="tag tlg">Person</p><h3>Risky or irreversible</h3><p class="cbody">approve: every refund, before any money moves</p></div>
+<div class="card human-card"><p class="tag tlg">Person</p><h3>Risky or irreversible</h3><p class="cbody">approve: staff sign off every refund, before any money moves</p></div>
 </div>
 
 <p class="lede">The spectrum from the start of the talk, inside one agent.</p>
