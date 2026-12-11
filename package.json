@@ -1,0 +1,8 @@
+{
+  "name": "helpdesk-agent",
+  "private": true,
+  "description": "npm workspace for the talk's Slidev deck in slides/. The workspace root lets the slides import code from v1/, v2/, ...",
+  "workspaces": [
+    "slides"
+  ]
+}

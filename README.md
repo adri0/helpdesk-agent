@@ -9,3 +9,5 @@ A support-ticket helpdesk agent built with [Google ADK](https://adk.dev) 2.x, on
 | [v3](v3/) | A `helpdesk` coordinator with `billing` and `tech` specialists, wired as sub_agents or as AgentTools | Composing agents with an LLM: transfer vs AgentTool |
 
 Later versions (workflows with human approval, memory, production) will be added as the talk develops.
+
+The talk's slides are in [slides/](slides/), built with Slidev.
