@@ -415,12 +415,12 @@ routeAlias: v4-why
 <div class="card">
 <p class="tag">v3 · LLM-driven</p>
 <h3>The model decides what happens next</h3>
-<p class="cbody">Fine for questions. But nothing guarantees a refund is checked, approved, or issued in the same order every time.</p>
+<p class="cbody">Fine for questions. But nothing guarantees a refund is checked, confirmed and issued in the same order every time.</p>
 </div>
 <div class="card accent-card">
 <p class="tag tadk">v4 · code-driven</p>
 <h3>A Workflow fixes the steps</h3>
-<p class="cbody">Code applies the refund policy, a person approves every refund, and LLMs only classify and write. Everything else still goes to the v3 team, now one node of the graph.</p>
+<p class="cbody">Code applies the refund policy and fixes the amount, the customer confirms, and LLMs only classify and write. Everything else still goes to the v3 team, now one node of the graph.</p>
 </div>
 </div>
 
@@ -434,18 +434,18 @@ Section 3, part 2. v3 let the LLM decide everything. That's the right call for o
 routeAlias: v4-graph
 ---
 
-# The graph: six lines of edges
+# The graph: eight lines of edges
 
 <div class="graph">
 <div class="grow"><span class="node code">screen</span><span class="arr"></span><span class="node llm">classify</span><span class="arr"></span><span class="node code">route_ticket</span></div>
-<div class="grow"><span class="glabel">REFUND</span><span class="node code">check_refund</span><span class="arr"></span><span class="node llm">draft_reply</span><span class="arr"></span><span class="node human">approve</span><span class="arr"></span><span class="node code">refund_if_approved</span><span class="arr"></span><span class="node code">send_reply</span></div>
+<div class="grow"><span class="glabel">REFUND</span><span class="node code">check_refund</span><span class="arr"></span><span class="node human">confirm</span><span class="arr"></span><span class="node code">refund_if_confirmed</span><span class="arr"></span><span class="node llm">draft_reply</span><span class="arr"></span><span class="node code">send_reply</span></div>
 <div class="grow"><span class="glabel">OTHER</span><span class="node llm">helpdesk (the v3 team)</span></div>
-<p class="legend"><span class="k-llm">■ LLM</span> <span class="k-code">■ code</span> <span class="k-human">■ person</span> · BLOCKED and NOT_ELIGIBLE go straight to send_reply</p>
+<p class="legend"><span class="k-llm">■ LLM</span> <span class="k-code">■ code</span> <span class="k-human">■ customer</span> · BLOCKED, NOT_ELIGIBLE and CANCELLED go straight to send_reply</p>
 </div>
 
 <div class="code-sm">
 
-```python {*|4|5|6|7|8|9}
+```python {*|4|5|6|7|8|9|10|11}
 root_agent = Workflow(
     name="triage",
     edges=[
@@ -453,8 +453,10 @@ root_agent = Workflow(
         (screen, {"OK": classify, "BLOCKED": send_reply}),
         (classify, route_ticket),
         (route_ticket, {"REFUND": check_refund, "OTHER": helpdesk}),
-        (check_refund, {"ELIGIBLE": draft_reply, "NOT_ELIGIBLE": send_reply}),
-        (draft_reply, approve, refund_if_approved, send_reply),
+        (check_refund, {"ELIGIBLE": confirm, "NOT_ELIGIBLE": send_reply}),
+        (confirm, refund_if_confirmed),
+        (refund_if_confirmed, {"REFUNDED": draft_reply, "CANCELLED": send_reply}),
+        (draft_reply, send_reply),
     ],
 )
 ```
@@ -464,7 +466,7 @@ root_agent = Workflow(
 <p class="src">v4/helpdesk/agent.py</p>
 
 <!--
-This is the whole control flow of v4, in agent.py. Each tuple is an edge, read left to right; a dict maps a route to the next node. Click through it line by line. screen is code: v2's card-number guardrail, now a graph step. classify is an LLM agent with output_schema=Ticket. route_ticket is code and sends refunds down the workflow and everything else to the v3 helpdesk. check_refund applies the refund policy in code. draft_reply is an LLM that only writes. approve pauses for a person. refund_if_approved issues the refund only on an explicit yes, and send_reply is the single exit.
+This is the whole control flow of v4, in agent.py. Each tuple is an edge, read left to right; a dict maps a route to the next node. Click through it line by line. screen is code: v2's card-number guardrail, now a graph step. classify is an LLM agent with output_schema=Ticket. route_ticket is code and sends refunds down the workflow and everything else to the v3 helpdesk. check_refund applies the refund policy and fixes the amount in code. confirm pauses and asks the customer. refund_if_confirmed issues the refund only on an explicit yes, then draft_reply, an LLM, writes the reply about a refund that has already happened. send_reply is the single exit.
 -->
 
 ---
@@ -494,7 +496,7 @@ def check_refund(ctx: Context, node_input: Ticket):
                      output="Order ... hasn't shipped yet, ...")
     refund = {"order_id": node_input.order_id,
               "amount_eur": order["total_eur"]}
-    ctx.state["refund"] = refund  # for the nodes after the approval
+    ctx.state["refund"] = refund  # for the nodes after confirm
     return Event(route="ELIGIBLE", output=refund)
 ```
 
@@ -503,29 +505,28 @@ def check_refund(ctx: Context, node_input: Ticket):
 </div>
 
 <!--
-The code steps live in nodes.py as ordinary functions. route_ticket receives the classifier's output; because of the type hint it arrives as a Ticket, the pydantic model classify returns through output_schema. It returns an Event whose route picks the edge and whose output becomes the next node's node_input. check_refund is the refund policy, in code: the order must exist and have shipped, and it's refunded in full. The amount is decided here, not by the LLM. It's saved in ctx.state because the nodes after the human approval need it. Note: agents inside a workflow run single-turn and see only their node_input, not the whole conversation, which is why route_ticket passes the customer's own text on to the helpdesk.
+The code steps live in nodes.py as ordinary functions. route_ticket receives the classifier's output; because of the type hint it arrives as a Ticket, the pydantic model classify returns through output_schema. It returns an Event whose route picks the edge and whose output becomes the next node's node_input. check_refund is the refund policy, in code: the order must exist and have shipped, and it's refunded in full. The amount is decided here, not by the LLM. It's saved in ctx.state because the nodes after the customer's confirmation need it. Note: agents inside a workflow run single-turn and see only their node_input, not the whole conversation, which is why route_ticket passes the customer's own text on to the helpdesk.
 -->
 
 ---
 routeAlias: v4-hitl
 ---
 
-# Human in the loop: pause for staff, not the customer
+# Human in the loop: the customer confirms
 
 <div class="twoeq wideleft">
 <div class="col code-sm">
 
-```python {*|3-5|6-10}
-def approve(ctx: Context, node_input: str):
-    refund = ctx.state["refund"]
-    yield Event(message=(   # to the customer
-        f"Thanks! Your refund of {refund['amount_eur']:.2f} EUR "
-        "is waiting for a colleague's approval."))
-    yield RequestInput(     # to staff: the workflow pauses
-        message=f"[Staff approval] Refund "
-                f"{refund['amount_eur']:.2f} EUR? ...",
-        payload=refund,
-        response_schema=RefundDecision,  # approved, reviewer
+```python {*|2|3-8}
+def confirm(ctx: Context, node_input: dict):
+    yield RequestInput(   # the workflow pauses here
+        message=(
+            f"Order {node_input['order_id']} shipped with "
+            f"{node_input['carrier']} and cost "
+            f"{node_input['amount_eur']:.2f} EUR. I can refund "
+            "the full amount. Shall I go ahead? (yes/no)"
+        ),
+        payload=node_input,
     )
 ```
 
@@ -533,31 +534,32 @@ def approve(ctx: Context, node_input: str):
 </div>
 <div class="col code-sm">
 
-```text {*|1-2|4-7|9-10}
-Event 7 · node=approve
-  PAUSED  waiting for a staff decision
+```text {*|1-2|4-6|8-11}
+Event 5 · node=confirm
+  PAUSED  waiting for the customer to confirm
 
-  ---- BACK OFFICE (staff, not the customer) ----
-  Approve? yes/no: yes
-  Resuming the customer's session with
-  {"approved": true, "reviewer": "dana@shop.example"}
+  HELPDESK: Order A-1042 shipped with DHL ...
+  USER: yes
+  (resumes the paused workflow, same session)
 
-Event 8 · node=refund_if_approved
-  state_delta  {"refund_status": "refunded", ...}
+Event 6 · node=refund_if_confirmed
+  route        REFUNDED
+Event 7 · node=draft_reply
+  text  Good news: we've refunded 59.90 EUR ...
 ```
 
 <p class="src">python trace.py --offline</p>
 </div>
 </div>
 
-<p class="lede">ADK doesn't decide who answers: whoever sends the matching response resumes the session. Keep the request out of the customer's chat.</p>
+<p class="lede">The customer can only confirm or cancel: code already fixed the policy and the amount.</p>
 
 <!--
-approve is a generator. It first yields a plain message to the customer: the refund is waiting for a colleague's approval. Then it yields RequestInput with a response_schema, RefundDecision, with approved and reviewer. The workflow pauses and the request is stored in the session. A staff member's decision becomes this node's output, so refund_if_approved receives a RefundDecision.
+confirm is a generator. It echoes the order details that check_refund looked up (order, carrier, amount) and yields RequestInput. The workflow pauses and the request is stored in the session. The customer's answer resumes the same session and becomes this node's output, so refund_if_confirmed receives "yes" or "no" and issues the refund only on an explicit yes. Only then does draft_reply, the LLM, write the reply: it describes a refund that has already happened.
 
-Key point: who answers the pause? ADK doesn't decide. Whoever sends the matching FunctionResponse to the adk_request_input call resumes the session. adk web and adk run show the request in the same chat, which is fine for development, but in production that would let the customer approve their own refund. So the customer-facing app must not show adk_request_input requests, and a back-office tool, with its own login and permissions, finds pending requests in the shared session service and answers them. In trace.py, staff_review() plays that tool. v4 originally had exactly this flaw, and it was spotted while building the talk: a good story to tell.
+Key point: who answers the pause? ADK doesn't decide. Whoever sends the matching FunctionResponse to the adk_request_input call resumes the session. Here that's fine, because code already applied the policy and fixed the amount, so the customer can only confirm or cancel an allowed refund. If a staff member had to approve instead, the pause would need routing to a back-office tool: notify staff, let them answer in their own app with its own login, and resume the customer's session from there.
 
-The pause is durable: progress lives in the session's events, so with a database session service the approval can come days later. Gotcha: the pause is implemented as an exception, so don't catch BaseException in a node.
+The pause is durable: progress lives in the session's events, so with a database session service the answer can come much later. Gotcha: the pause is implemented as an exception, so don't catch BaseException in a node.
 -->
 ---
 routeAlias: v4-routes
@@ -571,8 +573,8 @@ routeAlias: v4-routes
 </thead>
 <tbody>
 <tr><td>Where is my order A-1042?</td><td>OTHER</td><td>The v3 team: helpdesk transfers to billing</td></tr>
-<tr><td>I'd like a refund for order A-1042</td><td>REFUND, ELIGIBLE</td><td>Policy check, reply drafted, staff approve, refund issued</td></tr>
-<tr><td>Please refund order A-1043</td><td>NOT_ELIGIBLE</td><td>Not shipped yet: no LLM reply, no person asked</td></tr>
+<tr><td>I'd like a refund for order A-1042</td><td>REFUND, ELIGIBLE</td><td>Policy check, the customer confirms, refund issued, reply drafted</td></tr>
+<tr><td>Please refund order A-1043</td><td>NOT_ELIGIBLE</td><td>Not shipped yet: the customer is never asked, no LLM reply</td></tr>
 <tr><td>Refund A-1042 to my card 4111 …</td><td>BLOCKED</td><td>No model is called at all</td></tr>
 </tbody>
 </table>
@@ -580,7 +582,7 @@ routeAlias: v4-routes
 <p class="lede">Every route is code you can test, and every step shows up as an Event.</p>
 
 <!--
-These are the four example messages in v4's trace.py --offline. An order question goes to OTHER and the v3 team handles it exactly as before. A refund for a shipped order goes through every step and pauses for approval. A refund for an order that hasn't shipped is refused by the policy in code, so no LLM writes a reply and no person is bothered. A message with a card number is blocked by the first node, before any model sees it. Beyond this agent, workflows also do fan-out and fan-in with JoinNode, loops with a routed back-edge, retries with RetryConfig, and dynamic workflows written as Python (next slide).
+These are the four example messages in v4's trace.py --offline. An order question goes to OTHER and the v3 team handles it exactly as before. A refund for a shipped order goes through every step and pauses for the customer to confirm. A refund for an order that hasn't shipped is refused by the policy in code, so the customer is never asked and no LLM writes a reply. A message with a card number is blocked by the first node, before any model sees it. Beyond this agent, workflows also do fan-out and fan-in with JoinNode, loops with a routed back-edge, retries with RetryConfig, and dynamic workflows written as Python (next slide).
 -->
 
 ---
@@ -591,14 +593,14 @@ routeAlias: v4-pick
 
 <div class="cards3">
 <div class="card llm-card"><p class="tag tadk">LLM</p><h3>Judgment and language</h3><p class="cbody">classify, draft_reply, and the v3 team for open-ended questions</p></div>
-<div class="card"><p class="tag">Code</p><h3>Known order, hard rules</h3><p class="cbody">screen, route_ticket, check_refund, refund_if_approved, send_reply</p></div>
-<div class="card human-card"><p class="tag tlg">Person</p><h3>Risky or irreversible</h3><p class="cbody">approve: staff sign off every refund, before any money moves</p></div>
+<div class="card"><p class="tag">Code</p><h3>Known order, hard rules</h3><p class="cbody">screen, route_ticket, check_refund, refund_if_confirmed, send_reply</p></div>
+<div class="card human-card"><p class="tag tlg">Customer</p><h3>Risky or irreversible</h3><p class="cbody">confirm: an explicit yes before any money moves</p></div>
 </div>
 
 <p class="lede">The spectrum from the start of the talk, inside one agent.</p>
 
 <!--
-The summary of section 3. Use an LLM where judgment or language is needed, code where the order is known or a rule must always hold, and a person where a step is risky or can't be undone. v4 has all three, and the open-ended part is still the LLM-driven v3 team. Tie back to the agentic-to-deterministic spectrum: real systems mix both, step by step. And back to intro slide C: use a workflow instead of more agents when you already know the order of the steps.
+The summary of section 3. Use an LLM where judgment or language is needed, code where the order is known or a rule must always hold, and a person, here the customer, where a step is risky or can't be undone. v4 has all three, and the open-ended part is still the LLM-driven v3 team. Tie back to the agentic-to-deterministic spectrum: real systems mix both, step by step. And back to intro slide C: use a workflow instead of more agents when you already know the order of the steps.
 -->
 ---
 routeAlias: dynamic
@@ -723,7 +725,7 @@ root_agent = Agent(
 
 app = App(name="helpdesk", root_agent=root_agent, plugins=[ToolAuditPlugin()])
 ```
-```python {2-12}
+```python {2-14}
 # v4: a workflow in front; the v3 team is one node
 root_agent = Workflow(
     name="triage",
@@ -732,8 +734,10 @@ root_agent = Workflow(
         (screen, {"OK": classify, "BLOCKED": send_reply}),
         (classify, route_ticket),
         (route_ticket, {"REFUND": check_refund, "OTHER": helpdesk}),
-        (check_refund, {"ELIGIBLE": draft_reply, "NOT_ELIGIBLE": send_reply}),
-        (draft_reply, approve, refund_if_approved, send_reply),
+        (check_refund, {"ELIGIBLE": confirm, "NOT_ELIGIBLE": send_reply}),
+        (confirm, refund_if_confirmed),
+        (refund_if_confirmed, {"REFUNDED": draft_reply, "CANCELLED": send_reply}),
+        (draft_reply, send_reply),
     ],
 )
 
