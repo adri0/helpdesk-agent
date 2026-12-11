@@ -7,6 +7,7 @@ order is known, and rules that must always hold, live here as plain code.
 
 from google.adk import Context, Event
 from google.adk.events import RequestInput
+from pydantic import BaseModel, Field
 
 from helpdesk.guardrails import looks_like_card_number
 from helpdesk.specialists import Ticket
@@ -59,26 +60,55 @@ def check_refund(ctx: Context, node_input: Ticket):
     return Event(route="ELIGIBLE", output=refund)
 
 
+class RefundDecision(BaseModel):
+    """What a staff member answers to an approval request."""
+
+    approved: bool
+    reviewer: str = Field(description="Who made the decision")
+
+
 def approve(ctx: Context, node_input: str):
-    """Pause the workflow until a person approves. The reply is this node's output."""
+    """Tell the customer the refund is under review, then pause for a staff decision.
+
+    The pause is stored in the session. It is NOT a question for the customer:
+    the app that talks to customers must not show it to them. A back-office
+    tool finds the pending request in the session and answers it (see the
+    staff_review() function in trace.py). The answer becomes this node's output.
+    """
     refund = ctx.state["refund"]
+    yield Event(
+        message=(
+            f"Thanks! Your refund of {refund['amount_eur']:.2f} EUR for order "
+            f"{refund['order_id']} is waiting for a colleague's approval. "
+            "We'll get back to you shortly."
+        )
+    )
     yield RequestInput(
         message=(
-            f"Refund {refund['amount_eur']:.2f} EUR for order {refund['order_id']}?\n"
-            f"Reply to send: {node_input}\n"
-            "Answer yes or no."
+            f"[Staff approval] Refund {refund['amount_eur']:.2f} EUR for order "
+            f"{refund['order_id']}? Reply that will be sent: {node_input}"
         ),
         payload=refund,
+        response_schema=RefundDecision,
     )
 
 
-def refund_if_approved(ctx: Context, node_input: str):
-    """Issue the refund only on an explicit yes."""
+def refund_if_approved(ctx: Context, node_input: RefundDecision):
+    """Issue the refund only if a staff member approved it."""
     refund = ctx.state["refund"]
-    if str(node_input).strip().lower() not in ("yes", "y"):
-        return Event(output="A colleague will review your refund request and get back to you.")
+    if not node_input.approved:
+        return Event(
+            output=(
+                f"Sorry, we couldn't approve the refund for order {refund['order_id']}. "
+                "A colleague will email you with the details."
+            ),
+            state={"refund_status": "rejected", "refund_reviewer": node_input.reviewer},
+        )
     result = issue_refund(refund["order_id"], refund["amount_eur"])
-    return Event(output=ctx.state["draft_reply"], state={"refund_status": result["status"]})
+    return Event(
+        output=ctx.state["draft_reply"],
+        state={"refund_status": result["status"], "refund_reviewer": node_input.reviewer},
+    )
 
 
 def send_reply(node_input: str):
