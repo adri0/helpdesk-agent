@@ -404,87 +404,201 @@ payments and refunds.
 This is what sub_agents actually does. A transfer is not a special mechanism, it is a tool call. For every agent in the tree, ADK adds a transfer_to_agent tool and a generated block in the system prompt: the agent's own name and description, then the name and description of every agent it may transfer to. Those targets are its own sub_agents (tech has none), its parent (helpdesk, unless disallow_transfer_to_parent=True) and its peers (billing, unless disallow_transfer_to_peers=True). So tech can hand a billing question straight to billing: the tree is an LLM-driven graph, not a strict hierarchy. Note helpdesk's empty description line: v3's coordinator has no description yet, and it shows up empty in the specialists' prompts (fixed in v4). Contrast with AgentTool: none of this is added; the specialist becomes a plain function tool whose description is the tool description, with one request argument, and it can't hand off to anyone. Source: ADK 2.16, flows/llm_flows/extensions/_agent_transfer.py.
 -->
 
+
 ---
-routeAlias: workflow
+routeAlias: v4-why
 ---
 
-# Workflows: an explicit graph of nodes and routes
+# Refunds move money, so code decides the steps
 
-<div class="two">
-<div class="col">
-<p class="pt"><b>Nodes</b>: agents, tools or plain functions</p>
-<p class="pt"><b>Edges</b>: tuples, read left to right</p>
-<p class="pt"><b>Routes</b>: a node returns Event(route=…) and the graph picks the next node</p>
-<p class="pt"><b>LLMs only where judgment is needed</b></p>
+<div class="twoeq">
+<div class="card">
+<p class="tag">v3 · LLM-driven</p>
+<h3>The model decides what happens next</h3>
+<p class="cbody">Fine for questions. But nothing guarantees a refund is checked, approved, or issued in the same order every time.</p>
+</div>
+<div class="card accent-card">
+<p class="tag tadk">v4 · code-driven</p>
+<h3>A Workflow fixes the steps</h3>
+<p class="cbody">Code applies the refund policy, a person approves every refund, and LLMs only classify and write. Everything else still goes to the v3 team, now one node of the graph.</p>
+</div>
 </div>
 
-```python
-from google.adk import Agent, Event, Workflow
+<p class="lede">Same app, same Runner: a <code>Workflow</code> goes wherever an agent goes.</p>
 
-classify = Agent(name="classify", ...)
+<!--
+Section 3, part 2. v3 let the LLM decide everything. That's the right call for open-ended questions, but refunds move money: their steps must always run in the same order and follow the same rules. So v4 puts a triage Workflow in front. Refunds go down a fixed path; any other message goes to the v3 helpdesk coordinator, unchanged, as a single node of the graph. A Workflow is assigned to root_agent like any agent, so adk web, adk run and the App don't change.
+-->
 
-def route(node_input: str):
-    if "billing" in node_input:
-        return Event(route="BILLING")
-    return Event(route="OTHER")
+---
+routeAlias: v4-graph
+---
 
+# The graph: six lines of edges
+
+<div class="graph">
+<div class="grow"><span class="node code">screen</span><span class="arr"></span><span class="node llm">classify</span><span class="arr"></span><span class="node code">route_ticket</span></div>
+<div class="grow"><span class="glabel">REFUND</span><span class="node code">check_refund</span><span class="arr"></span><span class="node llm">draft_reply</span><span class="arr"></span><span class="node human">approve</span><span class="arr"></span><span class="node code">refund_if_approved</span><span class="arr"></span><span class="node code">send_reply</span></div>
+<div class="grow"><span class="glabel">OTHER</span><span class="node llm">helpdesk (the v3 team)</span></div>
+<p class="legend"><span class="k-llm">■ LLM</span> <span class="k-code">■ code</span> <span class="k-human">■ person</span> · BLOCKED and NOT_ELIGIBLE go straight to send_reply</p>
+</div>
+
+<div class="code-sm">
+
+```python {*|4|5|6|7|8|9}
 root_agent = Workflow(
     name="triage",
     edges=[
-        ("START", classify, route),
-        (route, {"BILLING": draft_refund,
-                 "OTHER": escalate}),
+        ("START", screen),
+        (screen, {"OK": classify, "BLOCKED": send_reply}),
+        (classify, route_ticket),
+        (route_ticket, {"REFUND": check_refund, "OTHER": helpdesk}),
+        (check_refund, {"ELIGIBLE": draft_reply, "NOT_ELIGIBLE": send_reply}),
+        (draft_reply, approve, refund_if_approved, send_reply),
     ],
 )
 ```
 
 </div>
 
+<p class="src">v4/helpdesk/agent.py</p>
+
 <!--
-This is the ADK 2.0 Workflow Runtime, and it changes how we compare ADK with other frameworks. A Workflow is a graph. Nodes can be agents, tools or ordinary functions. Edges are tuples: (‘START’, classify, route) means start, then classify, then route. A routing node returns an Event with a route value, and the dict maps route values to next nodes. There is also DEFAULT_ROUTE for a fallback. The output of one node becomes node_input of the next. Why it matters: routing is evaluated by code, not by the model. Google’s own post argues this reduces token cost and latency, and limits damage from prompt injection, because the model cannot choose to skip a step. Note that a Workflow is assigned to root_agent: it is a drop-in replacement wherever an agent goes.
+This is the whole control flow of v4, in agent.py. Each tuple is an edge, read left to right; a dict maps a route to the next node. Click through it line by line. screen is code: v2's card-number guardrail, now a graph step. classify is an LLM agent with output_schema=Ticket. route_ticket is code and sends refunds down the workflow and everything else to the v3 helpdesk. check_refund applies the refund policy in code. draft_reply is an LLM that only writes. approve pauses for a person. refund_if_approved issues the refund only on an explicit yes, and send_reply is the single exit.
 -->
 
 ---
-routeAlias: graphs
+routeAlias: v4-nodes
 ---
 
-# Fan-out, fan-in and loops are just edges
+# Nodes are plain functions
+
+<div class="two">
+<div class="col">
+<p class="pt">A node returns an <b>Event</b>: <code>route</code> picks the next edge, <code>output</code> is the next node's input</p>
+<p class="pt">A <b>type hint</b> converts the input: <code>node_input: Ticket</code></p>
+<p class="pt">Data needed later, like the refund amount, goes in <b>ctx.state</b></p>
+</div>
+<div class="col code-sm">
+
+```python {*|1-4|6-11|12-14}
+def route_ticket(ctx: Context, node_input: Ticket):
+    if node_input.category == "refund":
+        return Event(route="REFUND", output=node_input)
+    return Event(route="OTHER", output=_customer_message(ctx))
+
+def check_refund(ctx: Context, node_input: Ticket):
+    order = ORDERS.get(node_input.order_id)
+    if order is None or order["status"] != "shipped":
+        return Event(route="NOT_ELIGIBLE",
+                     output="Order ... hasn't shipped yet, ...")
+    refund = {"order_id": node_input.order_id,
+              "amount_eur": order["total_eur"]}
+    ctx.state["refund"] = refund  # for the nodes after the approval
+    return Event(route="ELIGIBLE", output=refund)
+```
+
+<p class="src">simplified from v4/helpdesk/nodes.py</p>
+</div>
+</div>
+
+<!--
+The code steps live in nodes.py as ordinary functions. route_ticket receives the classifier's output; because of the type hint it arrives as a Ticket, the pydantic model classify returns through output_schema. It returns an Event whose route picks the edge and whose output becomes the next node's node_input. check_refund is the refund policy, in code: the order must exist and have shipped, and it's refunded in full. The amount is decided here, not by the LLM. It's saved in ctx.state because the nodes after the human approval need it. Note: agents inside a workflow run single-turn and see only their node_input, not the whole conversation, which is why route_ticket passes the customer's own text on to the helpdesk.
+-->
+
+---
+routeAlias: v4-hitl
+---
+
+# Human in the loop: <code>yield</code> and wait
 
 <div class="twoeq">
-<div class="col"><h3>Parallel branches</h3>
+<div class="col code-sm">
 
 ```python
-join = JoinNode(name="join")
-
-edges=[
-    ("START", check_fraud, join),
-    ("START", check_stock, join),
-    ("START", check_credit, join),
-    (join, decide),
-]
+def approve(ctx: Context, node_input: str):
+    refund = ctx.state["refund"]
+    yield RequestInput(
+        message=(
+            f"Refund {refund['amount_eur']:.2f} EUR "
+            f"for order {refund['order_id']}?\n"
+            f"Reply to send: {node_input}\n"
+            "Answer yes or no."
+        ),
+        payload=refund,
+    )
 ```
 
+<p class="src">v4/helpdesk/nodes.py</p>
 </div>
-<div class="col"><h3>Loop with a back-edge</h3>
+<div class="col code-sm">
 
-```python
-edges=[
-    ("START", draft, review),
-    (review, {
-        "RETRY": draft,  # back-edge
-        "DONE": publish,
-    }),
-]
+```text {*|1-2|3-7|9-12}
+Event 5 · node=draft_reply
+  text   Good news: we've refunded 59.90 EUR ...
+Event 6 · node=approve
+  PAUSED  waiting for a person to approve
+
+  Your answer: yes
+  (resuming the same session...)
+
+Event 7 · node=refund_if_approved
+  state_delta  {"refund_status": "refunded"}
+Event 8 · node=send_reply
+  text   Good news: we've refunded 59.90 EUR ...
 ```
 
+<p class="src">python trace.py --offline</p>
 </div>
 </div>
-<p class="lede">Also built in: retries with RetryConfig, durable state, and whole workflows nested as nodes.</p>
+
+<p class="lede">The person's answer becomes the node's output, and the workflow carries on.</p>
 
 <!--
-Several edges from START create parallel branches. A JoinNode waits for all its predecessors and passes their outputs on together. A loop is a routed back-edge. The docs note that cycles must contain at least one routed edge and are not bounded automatically, so make sure the exit condition eventually holds. If you’ve seen 1.x tutorials with SequentialAgent, ParallelAgent and LoopAgent, these edges are how 2.0 expresses the same ideas. The old classes help explain the concepts, but new code should use Workflow. Retries: let exceptions propagate so RetryConfig can apply; don’t swallow them.
+approve is a generator. When it yields RequestInput the workflow pauses and the session waits. The person's answer becomes this node's output, so refund_if_approved receives "yes" or "no" as its node_input. Under the hood the answer is sent back as a FunctionResponse to the adk_request_input call, with the same id; adk run and adk web do that for you. The pause is durable: progress lives in the session's events, and resuming replays from there. With a database session service, the approval can come days later. Gotcha: the pause is implemented as an exception, so don't catch BaseException in a node, or you'll swallow it.
 -->
 
+---
+routeAlias: v4-routes
+---
+
+# One workflow, four routes
+
+<table class="tbl">
+<thead>
+<tr><th style="width:36%">Customer message</th><th style="width:18%">Route</th><th style="width:46%">What runs</th></tr>
+</thead>
+<tbody>
+<tr><td>Where is my order A-1042?</td><td>OTHER</td><td>The v3 team: helpdesk transfers to billing</td></tr>
+<tr><td>I'd like a refund for order A-1042</td><td>REFUND, ELIGIBLE</td><td>Policy check, reply drafted, a person approves, refund issued</td></tr>
+<tr><td>Please refund order A-1043</td><td>NOT_ELIGIBLE</td><td>Not shipped yet: no LLM reply, no person asked</td></tr>
+<tr><td>Refund A-1042 to my card 4111 …</td><td>BLOCKED</td><td>No model is called at all</td></tr>
+</tbody>
+</table>
+
+<p class="lede">Every route is code you can test, and every step shows up as an Event.</p>
+
+<!--
+These are the four example messages in v4's trace.py --offline. An order question goes to OTHER and the v3 team handles it exactly as before. A refund for a shipped order goes through every step and pauses for approval. A refund for an order that hasn't shipped is refused by the policy in code, so no LLM writes a reply and no person is bothered. A message with a card number is blocked by the first node, before any model sees it. Beyond this agent, workflows also do fan-out and fan-in with JoinNode, loops with a routed back-edge, retries with RetryConfig, and dynamic workflows written as Python (next slide).
+-->
+
+---
+routeAlias: v4-pick
+---
+
+# Pick per step, and mix
+
+<div class="cards3">
+<div class="card llm-card"><p class="tag tadk">LLM</p><h3>Judgment and language</h3><p class="cbody">classify, draft_reply, and the v3 team for open-ended questions</p></div>
+<div class="card"><p class="tag">Code</p><h3>Known order, hard rules</h3><p class="cbody">screen, route_ticket, check_refund, refund_if_approved, send_reply</p></div>
+<div class="card human-card"><p class="tag tlg">Person</p><h3>Risky or irreversible</h3><p class="cbody">approve: every refund, before any money moves</p></div>
+</div>
+
+<p class="lede">The spectrum from the start of the talk, inside one agent.</p>
+
+<!--
+The summary of section 3. Use an LLM where judgment or language is needed, code where the order is known or a rule must always hold, and a person where a step is risky or can't be undone. v4 has all three, and the open-ended part is still the LLM-driven v3 team. Tie back to the agentic-to-deterministic spectrum: real systems mix both, step by step. And back to intro slide C: use a workflow instead of more agents when you already know the order of the steps.
+-->
 ---
 routeAlias: dynamic
 ---
@@ -524,46 +638,6 @@ Static graphs are great until the shape depends on data: process N items, branch
 -->
 
 ---
-routeAlias: hitl
----
-
-# Any node can pause the graph and wait for a person
-
-<div class="two">
-<div class="col">
-<p class="pt"><b>yield RequestInput</b> pauses the workflow</p>
-<p class="pt"><b>Durable wait</b>: minutes or days, state is kept</p>
-<p class="pt"><b>The reply</b> becomes the next node’s input</p>
-<p class="pt"><b>response_schema</b> for structured answers</p>
-<p class="small">Don’t catch BaseException: it traps the pause</p>
-</div>
-
-```python
-from google.adk import Workflow
-from google.adk.events import RequestInput
-
-def approve(node_input: str):
-    yield RequestInput(
-        message=f"Send this reply? {node_input}",
-    )
-
-def send(node_input):
-    ...  # act on the approval
-
-root_agent = Workflow(
-    name="approval",
-    edges=[("START", draft_reply,
-            approve, send)],
-)
-```
-
-</div>
-
-<!--
-Human-in-the-loop is a first-class feature in 2.0. A node yields RequestInput, the workflow pauses, and the state is persisted. When the person replies, even days later, execution resumes and the reply flows into the next node. RequestInput accepts a payload and a response_schema for structured replies; note the schema validates but does not reformat the reply. For single risky tool calls there is also tool confirmation, which asks before a tool runs. Gotcha from the migration guide: a pause is implemented as an exception (NodeInterruptedError). If your code catches BaseException, you will swallow the pause.
--->
-
----
 routeAlias: bigpic
 ---
 
@@ -593,7 +667,7 @@ Recap the whole core-concepts section with one diagram. The Runner executes a ro
 routeAlias: versions
 ---
 
-# The same `agent.py`, from v1 to v3
+# The same `agent.py`, from v1 to v4
 
 <div class="code-lg">
 
@@ -648,12 +722,28 @@ root_agent = Agent(
 
 app = App(name="helpdesk", root_agent=root_agent, plugins=[ToolAuditPlugin()])
 ```
+```python {2-12}
+# v4: a workflow in front; the v3 team is one node
+root_agent = Workflow(
+    name="triage",
+    edges=[
+        ("START", screen),
+        (screen, {"OK": classify, "BLOCKED": send_reply}),
+        (classify, route_ticket),
+        (route_ticket, {"REFUND": check_refund, "OTHER": helpdesk}),
+        (check_refund, {"ELIGIBLE": draft_reply, "NOT_ELIGIBLE": send_reply}),
+        (draft_reply, approve, refund_if_approved, send_reply),
+    ],
+)
+
+app = App(name="helpdesk", root_agent=root_agent, plugins=[ToolAuditPlugin()])
+```
 ````
 
 </div>
 
 <!--
-Recap of how far the agent has come, one click per version. v1: one instruction, one tool. v2: the help-article MCP toolset joins lookup_order in the same tools list, the card-number guardrail is a before_model_callback, and the tool-audit plugin is registered once on the App. v3: the coordinator has no tools of its own; billing and tech specialists do the work as sub_agents. These are trimmed copies of v1/, v2/ and v3/helpdesk/agent.py in the repo (docstrings and imports left out): update them here if the code changes.
+Recap of how far the agent has come, one click per version. v1: one instruction, one tool. v2: the help-article MCP toolset joins lookup_order in the same tools list, the card-number guardrail is a before_model_callback, and the tool-audit plugin is registered once on the App. v3: the coordinator has no tools of its own; billing and tech specialists do the work as sub_agents. v4: the coordinator is now one node, behind a triage Workflow where code decides the steps. These are trimmed copies of v1/ to v4/helpdesk/agent.py in the repo (docstrings and imports left out): update them here if the code changes.
 -->
 
 ---
