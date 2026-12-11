@@ -101,12 +101,12 @@ def make_classifier() -> Agent:
 
 def make_refund_writer() -> Agent:
     # Language step: the LLM writes the reply; code has already decided
-    # whether a refund is allowed and how much it is.
+    # whether a refund is allowed, how much it is, and issued it.
     return Agent(
         name="draft_reply",
         model=MODEL,
         instruction=(
-            "You get a refund that has been prepared for a customer's order. "
+            "You get a refund that has just been issued for a customer's order. "
             "Write a short, friendly reply telling them the refund is on its "
             "way, with the order number and the amount. Two sentences at most."
         ),
