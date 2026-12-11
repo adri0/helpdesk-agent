@@ -1,29 +1,22 @@
 ---
-theme: none
+theme: default
 title: "Google ADK: Principles, Concepts and LangGraph"
 info: |
   A 45-minute developer talk on Google's Agent Development Kit (ADK) 2.x,
   built around the helpdesk agent in this repo (v1/, v2/, v3/ ...).
-colorSchema: light
-canvasWidth: 1920
+colorSchema: dark
 aspectRatio: 16/9
-transition: fade
+transition: quick-fade
 lineNumbers: false
-fonts:
-  sans: Inter
-  serif: Space Grotesk
-  mono: JetBrains Mono
-  weights: '300,400,500,600,700'
-class: dark cover
+layout: cover
 routeAlias: cover
 ---
 
-<div class="cover-top"><p class="eyebrow">Developer talk · 45 minutes</p></div>
-<div class="cover-mid">
-<h1>Google ADK</h1>
-<p class="cover-sub">Principles, core concepts, and how it compares with LangGraph</p>
-</div>
-<p class="cover-by">[Speaker name] · [Team] · [Date]</p>
+# Google ADK
+
+Principles, core concepts, and how it compares with LangGraph
+
+<div class="cover-by">[Speaker name] · [Team] · [Date]</div>
 
 <!--
 Welcome. This talk is for people who build with LLMs, from those who have shipped agents to those who have only called a chat API. Goal: by the end you should understand how ADK thinks (events, state, agents and workflows), and be able to judge when you would pick it over LangGraph. Everything here reflects ADK 2.x (2.16 in Python as of early December 2026). Many tutorials online still show 1.x APIs.
@@ -33,7 +26,8 @@ Welcome. This talk is for people who build with LLMs, from those who have shippe
 routeAlias: hook
 ---
 
-<div class="head"><p class="eyebrow">Why a framework?</p><h2>An agent is a model, some tools and a loop. So why do we need a framework?</h2></div>
+# An agent is a model, some tools and a loop. So why do we need a framework?
+
 <div class="cards3">
 <div class="card rise" style="--i:0"><h3>State</h3><p class="cbody">What does the agent remember within a conversation, and across them?</p></div>
 <div class="card rise" style="--i:1"><h3>Control flow</h3><p class="cbody">Which steps does the model choose, and which must always happen?</p></div>
@@ -48,11 +42,11 @@ Start with the provocative claim: you can write an agent in 30 lines of plain Py
 -->
 
 ---
-class: alt
 routeAlias: roadmap
 ---
 
-<div class="head"><p class="eyebrow">Roadmap</p><h2>Where we’re going</h2></div>
+# Where we’re going
+
 <div class="road">
 <div class="rrow"><p class="rnum">01</p><p class="rtxt">Agent basics: the loop, and the agentic-to-deterministic spectrum</p><p class="rmin">5 min</p></div>
 <div class="rrow"><p class="rnum">02</p><p class="rtxt">What ADK is, and the principles behind it</p><p class="rmin">6 min</p></div>
@@ -69,7 +63,8 @@ Five parts. The core concepts section is the heart of the talk; the comparison b
 routeAlias: loop
 ---
 
-<div class="head"><p class="eyebrow">Agent basics</p><h2>The core pattern: reason, act, observe, repeat</h2></div>
+# The core pattern: reason, act, observe, repeat
+
 <div class="flow">
 <div class="node">User goal</div><div class="arr"></div>
 <div class="node llm">Model decides<br>next step</div><div class="arr"></div>
@@ -87,7 +82,8 @@ This is the ReAct pattern. The model reads the goal and the conversation so far,
 routeAlias: spectrum
 ---
 
-<div class="head"><p class="eyebrow">Agent basics</p><h2>From agentic to deterministic</h2></div>
+# From agentic to deterministic
+
 <div class="spec">
 <div class="specbar"></div>
 <div class="speclabels"><p class="small">The model decides the next step</p><p class="small">Your code decides the next step</p></div>
@@ -105,11 +101,11 @@ This spectrum frames the rest of the talk. Left: maximum flexibility, minimum pr
 -->
 
 ---
-class: dark
 routeAlias: what
 ---
 
-<div class="head"><p class="eyebrow">What ADK is</p><h2>Google’s open-source, code-first framework for building, evaluating and deploying agents</h2></div>
+# Google’s open-source, code-first framework for building, evaluating and deploying agents
+
 <div class="stats">
 <div class="stat"><p class="big">2.0</p><p class="statl">Workflow Runtime: GA in Python May 19, Go June 30, TypeScript Aug 21, 2026</p></div>
 <div class="stat"><p class="big">5</p><p class="statl">Languages: Python, Java, Kotlin, Go and TypeScript</p></div>
@@ -124,7 +120,8 @@ ADK, the Agent Development Kit, is Google’s open-source framework. It is the s
 routeAlias: principles
 ---
 
-<div class="head"><p class="eyebrow">Design principles</p><h2>Six ideas that shape ADK</h2></div>
+# Six ideas that shape ADK
+
 <div class="cards3">
 <div class="card rise" style="--i:0"><h3>Code-first</h3><p class="cbody">Agents are objects you compose, test and version, not prompts in a UI</p></div>
 <div class="card rise" style="--i:1"><h3>Model-agnostic</h3><p class="cbody">Tuned for Gemini, but runs other models through LiteLLM and others</p></div>
@@ -142,7 +139,8 @@ Go through these quickly; each one comes back later with code. Code-first is the
 routeAlias: agent
 ---
 
-<div class="head"><p class="eyebrow">Core concepts · Agent</p><h2>An agent is an instruction, a model, tools and an output</h2></div>
+# An agent is an instruction, a model, tools and an output
+
 <div class="two widecode">
 <div class="col">
 <p class="pt"><b>instruction</b>: the system prompt, can read state like {last_reply}</p>
@@ -167,7 +165,8 @@ This is a complete, runnable agent. Put it in agent.py inside a folder, run ‘a
 routeAlias: tools
 ---
 
-<div class="head"><p class="eyebrow">Core concepts · Tools</p><h2>Any Python function can be a tool: the docstring becomes the schema</h2></div>
+# Any Python function can be a tool: the docstring becomes the schema
+
 <div class="two">
 <div class="col">
 <p class="pt"><b>Functions</b>: type hints and docstring</p>
@@ -209,11 +208,11 @@ ADK reads the function name, the type hints and the docstring, and builds the JS
 -->
 
 ---
-class: dark
 routeAlias: events
 ---
 
-<div class="head"><p class="eyebrow">Core concepts · Runner and Events</p><h2>The Runner turns the loop into a stream of Events</h2></div>
+# The Runner turns the loop into a stream of Events
+
 <div class="two">
 <div class="evlist">
 <p class="ev">user message</p>
@@ -249,7 +248,8 @@ This is the most important mental model in ADK. The Runner drives execution, and
 routeAlias: state
 ---
 
-<div class="head"><p class="eyebrow">Core concepts · Session, State, Memory, Artifacts</p><h2>Four kinds of context, each with a pluggable service</h2></div>
+# Four kinds of context, each with a pluggable service
+
 <div class="cards4">
 <div class="card"><h3>Session</h3><p class="cbody">One conversation and its event log</p></div>
 <div class="card"><h3>State</h3><p class="cbody">A key-value scratchpad, scoped by prefix</p></div>
@@ -277,7 +277,8 @@ Four distinct concepts that people often blur together. Session: one conversatio
 routeAlias: callbacks
 ---
 
-<div class="head"><p class="eyebrow">Core concepts · Callbacks and Plugins</p><h2>Hooks before and after every agent, model and tool call</h2></div>
+# Hooks before and after every agent, model and tool call
+
 <div class="two">
 <div class="col">
 <p class="pt"><b>Return None</b> to continue normally</p>
@@ -321,7 +322,8 @@ Six hooks: before and after agent, before and after model, before and after tool
 routeAlias: collab
 ---
 
-<div class="head"><p class="eyebrow">Core concepts · Multi-agent, approach 1</p><h2>Collaboration: a coordinator delegates to specialists</h2></div>
+# Collaboration: a coordinator delegates to specialists
+
 <div class="two">
 <div class="col">
 <div class="mini"><h3>sub_agents</h3><p class="cbody">The model transfers control. The specialist takes over the conversation.</p></div>
@@ -360,11 +362,11 @@ This is the classic ADK pattern and the left side of our spectrum. The coordinat
 -->
 
 ---
-class: dark
 routeAlias: workflow
 ---
 
-<div class="head"><p class="eyebrow">Core concepts · Multi-agent, approach 2 (new in 2.0)</p><h2>Workflows: an explicit graph of nodes and routes</h2></div>
+# Workflows: an explicit graph of nodes and routes
+
 <div class="two">
 <div class="col">
 <p class="pt"><b>Nodes</b>: agents, tools or plain functions</p>
@@ -403,7 +405,8 @@ This is the ADK 2.0 Workflow Runtime, and it changes how we compare ADK with oth
 routeAlias: graphs
 ---
 
-<div class="head"><p class="eyebrow">Core concepts · Workflow patterns</p><h2>Fan-out, fan-in and loops are just edges</h2></div>
+# Fan-out, fan-in and loops are just edges
+
 <div class="twoeq">
 <div class="col"><h3>Parallel branches</h3>
 
@@ -443,7 +446,8 @@ Several edges from START create parallel branches. A JoinNode waits for all its 
 routeAlias: dynamic
 ---
 
-<div class="head"><p class="eyebrow">Core concepts · Dynamic workflows</p><h2>When the graph gets unwieldy, write the control flow in Python</h2></div>
+# When the graph gets unwieldy, write the control flow in Python
+
 <div class="two">
 <div class="col">
 <p class="pt"><b>@node</b> turns a function into a workflow node</p>
@@ -480,7 +484,8 @@ Static graphs are great until the shape depends on data: process N items, branch
 routeAlias: hitl
 ---
 
-<div class="head"><p class="eyebrow">Core concepts · Human in the loop</p><h2>Any node can pause the graph and wait for a person</h2></div>
+# Any node can pause the graph and wait for a person
+
 <div class="two">
 <div class="col">
 <p class="pt"><b>yield RequestInput</b> pauses the workflow</p>
@@ -516,11 +521,11 @@ Human-in-the-loop is a first-class feature in 2.0. A node yields RequestInput, t
 -->
 
 ---
-class: dark
 routeAlias: bigpic
 ---
 
-<div class="head"><p class="eyebrow">Core concepts · Putting it together</p><h2>One picture of ADK</h2></div>
+# One picture of ADK
+
 <div class="bp">
 <div class="flow">
 <div class="node dk">Runner</div><div class="arr"></div>
@@ -542,11 +547,11 @@ Recap the whole core-concepts section with one diagram. The Runner executes a ro
 -->
 
 ---
-class: dark
 routeAlias: versions
 ---
 
-<div class="head"><p class="eyebrow">Core concepts · One agent, step by step</p><h2>The same agent.py, from v1 to v3</h2></div>
+# The same `agent.py`, from v1 to v3
+
 <div class="code-lg">
 
 ````md magic-move {lines: false}
@@ -609,11 +614,11 @@ Recap of how far the agent has come, one click per version. v1: one instruction,
 -->
 
 ---
-class: alt
 routeAlias: thennow
 ---
 
-<div class="head"><p class="eyebrow">ADK vs LangGraph</p><h2>The old headline was agents versus graphs. Both now do both.</h2></div>
+# The old headline was agents versus graphs. Both now do both.
+
 <div class="twoeq">
 <div class="card"><p class="eyebrow">2024–2025</p><h3>Different starting points</h3>
 <p class="cbody"><b>ADK</b>: agent-first. You define agents and how they delegate.</p>
@@ -632,7 +637,8 @@ Many blog posts still say ‘ADK is agent hierarchies, LangGraph is nodes and ed
 routeAlias: sidebyside
 ---
 
-<div class="head"><p class="eyebrow">ADK vs LangGraph</p><h2>The same triage flow, both ways</h2></div>
+# The same triage flow, both ways
+
 <div class="twoeq">
 <div class="col"><p class="tag tadk">ADK 2.0</p>
 
@@ -681,7 +687,8 @@ Put the two side by side and the similarity is obvious: nodes, conditional routi
 routeAlias: table
 ---
 
-<div class="head"><p class="eyebrow">ADK vs LangGraph</p><h2>Side by side</h2></div>
+# Side by side
+
 <table class="tbl cmp">
 <thead>
 <tr><th style="width:20%">Dimension</th><th style="width:40%">ADK 2.x</th><th style="width:40%">LangGraph 1.2.x</th></tr>
@@ -705,7 +712,8 @@ Walk through row by row, but don’t read it. State is the deepest difference: L
 routeAlias: fit
 ---
 
-<div class="head"><p class="eyebrow">ADK vs LangGraph</p><h2>Where each one fits</h2></div>
+# Where each one fits
+
 <div class="twoeq">
 <div class="card"><p class="tag tadk">Choose ADK when</p>
 <ul class="lst">
@@ -729,11 +737,11 @@ This is the slide most people will photograph, so be balanced. Neither is a bad 
 -->
 
 ---
-class: alt
 routeAlias: others
 ---
 
-<div class="head"><p class="eyebrow">The wider landscape</p><h2>Other frameworks, in one line each</h2></div>
+# Other frameworks, in one line each
+
 <div class="others">
 <div class="orow"><p class="oname">OpenAI Agents SDK</p><p class="odesc">Lightweight agents with handoffs, guardrails and tracing</p></div>
 <div class="orow"><p class="oname">CrewAI</p><p class="odesc">Role-based crews of agents, plus event-driven Flows</p></div>
@@ -746,11 +754,11 @@ Keep this to a minute. The point is that the concepts in this talk transfer: eve
 -->
 
 ---
-class: dark
 routeAlias: demo
 ---
 
-<div class="head"><p class="eyebrow">Live demo</p><h2>Triage a support ticket, both ways</h2></div>
+# Triage a support ticket, both ways
+
 <div class="flow">
 <div class="node dk">Ticket</div><div class="arr"></div>
 <div class="node dk acc">Classify<br>(LLM)</div><div class="arr"></div>
@@ -772,7 +780,8 @@ Six minutes. Prepare a recorded fallback in case of network problems. Point 1: i
 routeAlias: prod
 ---
 
-<div class="head"><p class="eyebrow">Going to production</p><h2>Evaluate, observe, deploy</h2></div>
+# Evaluate, observe, deploy
+
 <div class="cards3">
 <div class="card"><h3>Evaluate</h3><p class="cbody">adk eval runs eval sets. Check the trajectory (which tools, in what order) and the final response. Simulate users for multi-turn tests.</p></div>
 <div class="card"><h3>Observe</h3><p class="cbody">OpenTelemetry tracing out of the box. Plugins add logging and metrics. Export to Cloud Trace or any OTel backend.</p></div>
@@ -788,7 +797,8 @@ Evaluation is where ADK’s batteries-included principle pays off. Trajectory ev
 routeAlias: migrate
 ---
 
-<div class="head"><p class="eyebrow">Going to production</p><h2>Heads-up if you start from a tutorial</h2></div>
+# Heads-up if you start from a tutorial
+
 <div class="cards2">
 <div class="card"><h3>1.x orchestration classes</h3><p class="cbody">SequentialAgent, ParallelAgent and LoopAgent still explain the ideas. New code uses Workflow.</p></div>
 <div class="card"><h3>Storage</h3><p class="cbody">2.0 session storage is not compatible with 1.x databases. Back up and migrate separately.</p></div>
@@ -801,11 +811,11 @@ Practical warnings, because most search results still show 1.x. If you inherit a
 -->
 
 ---
-class: accent
 routeAlias: takeaways
 ---
 
-<div class="head"><p class="eyebrow">Takeaways</p><h2>Three things to remember</h2></div>
+# Three things to remember
+
 <div class="tk">
 <div class="tkrow"><p class="tknum">1</p><p class="tktxt">Events and state are the mental model. Everything else is built on them.</p></div>
 <div class="tkrow"><p class="tknum">2</p><p class="tktxt">Choose your point between agentic and deterministic, task by task.</p></div>
@@ -817,11 +827,12 @@ Slow down here. Read each point, pause. Then go to Q&A.
 -->
 
 ---
-class: dark
+layout: center
 routeAlias: qa
 ---
 
-<div class="head"><p class="eyebrow">Thank you</p><h1>Questions?</h1></div>
+# Questions?
+
 <div class="srcs">
 <p class="small dkl">ADK docs: adk.dev</p>
 <p class="small dkl">Why we built ADK 2.0: developers.googleblog.com</p>
