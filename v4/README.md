@@ -6,7 +6,8 @@ v3 let LLMs decide everything: the coordinator picks a specialist, and the speci
 v4/
 ├── helpdesk/
 │   ├── agent.py                  # root_agent: the v3 coordinator, unchanged
-│   ├── specialists.py            # helpdesk, billing (now with change_order) and tech
+│   ├── config.py                 # MODEL
+│   ├── specialists.py            # billing (now with change_order) and tech
 │   ├── change_order.py           # the change_order Workflow and its steps (new): this is the code slide
 │   ├── tools.py                  # orders, lookup_order, help_articles, cancel_order and create_return (new)
 │   ├── help_articles_mcp.py      # the local MCP server
