@@ -409,25 +409,25 @@ This is what sub_agents actually does. A transfer is not a special mechanism, it
 routeAlias: v4-why
 ---
 
-# Refunds move money, so code decides the steps
+# Cancels and returns change orders, so code decides the steps
 
 <div class="twoeq">
 <div class="card">
 <p class="tag">v3 · LLM-driven</p>
 <h3>The model decides what happens next</h3>
-<p class="cbody">Fine for questions. But nothing guarantees a refund is checked, confirmed and issued in the same order every time.</p>
+<p class="cbody">Fine for questions. But nothing guarantees the shop's rules are checked and the customer agrees before an order is changed.</p>
 </div>
 <div class="card accent-card">
 <p class="tag tadk">v4 · code-driven</p>
 <h3>A Workflow fixes the steps</h3>
-<p class="cbody">Code applies the refund policy and fixes the amount, the customer confirms, and LLMs only classify and write. Everything else still goes to the v3 team, now one node of the graph.</p>
+<p class="cbody">Code applies the policy by order status, the customer confirms, and LLMs only classify and write. Refunds follow from a cancel or a return. Everything else goes to the v3 team, now one node of the graph.</p>
 </div>
 </div>
 
 <p class="lede">Same app, same Runner: a <code>Workflow</code> goes wherever an agent goes.</p>
 
 <!--
-Section 3, part 2. v3 let the LLM decide everything. That's the right call for open-ended questions, but refunds move money: their steps must always run in the same order and follow the same rules. So v4 puts a triage Workflow in front. Refunds go down a fixed path; any other message goes to the v3 helpdesk coordinator, unchanged, as a single node of the graph. A Workflow is assigned to root_agent like any agent, so adk web, adk run and the App don't change.
+Section 3, part 2. v3 let the LLM decide everything. That's right for open-ended questions, but cancelling an order or starting a return changes real orders and moves money: those steps must always run in the same order and follow the shop's rules. So v4 puts a triage Workflow in front. Customers never ask for a refund directly: it follows from a cancellation (immediately) or a return (once the item is back). Any other message goes to the v3 helpdesk coordinator, unchanged, as a single node of the graph. A Workflow is assigned to root_agent like any agent, so adk web, adk run and the App don't change.
 -->
 
 ---
@@ -438,9 +438,9 @@ routeAlias: v4-graph
 
 <div class="graph">
 <div class="grow"><span class="node code">screen</span><span class="arr"></span><span class="node llm">classify</span><span class="arr"></span><span class="node code">route_ticket</span></div>
-<div class="grow"><span class="glabel">REFUND</span><span class="node code">check_refund</span><span class="arr"></span><span class="node human">confirm</span><span class="arr"></span><span class="node code">refund_if_confirmed</span><span class="arr"></span><span class="node llm">draft_reply</span><span class="arr"></span><span class="node code">send_reply</span></div>
+<div class="grow"><span class="glabel">ORDER_CHANGE</span><span class="node code">check_order</span><span class="arr"></span><span class="node human">confirm</span><span class="arr"></span><span class="node code">apply_change</span><span class="arr"></span><span class="node llm">draft_reply</span><span class="arr"></span><span class="node code">send_reply</span></div>
 <div class="grow"><span class="glabel">OTHER</span><span class="node llm">helpdesk (the v3 team)</span></div>
-<p class="legend"><span class="k-llm">■ LLM</span> <span class="k-code">■ code</span> <span class="k-human">■ customer</span> · BLOCKED, NOT_ELIGIBLE and CANCELLED go straight to send_reply</p>
+<p class="legend"><span class="k-llm">■ LLM</span> <span class="k-code">■ code</span> <span class="k-human">■ customer</span> · BLOCKED, NOT_POSSIBLE and KEPT go straight to send_reply</p>
 </div>
 
 <div class="code-sm">
@@ -452,10 +452,10 @@ root_agent = Workflow(
         ("START", screen),
         (screen, {"OK": classify, "BLOCKED": send_reply}),
         (classify, route_ticket),
-        (route_ticket, {"REFUND": check_refund, "OTHER": helpdesk}),
-        (check_refund, {"ELIGIBLE": confirm, "NOT_ELIGIBLE": send_reply}),
-        (confirm, refund_if_confirmed),
-        (refund_if_confirmed, {"REFUNDED": draft_reply, "CANCELLED": send_reply}),
+        (route_ticket, {"ORDER_CHANGE": check_order, "OTHER": helpdesk}),
+        (check_order, {"POSSIBLE": confirm, "NOT_POSSIBLE": send_reply}),
+        (confirm, apply_change),
+        (apply_change, {"DONE": draft_reply, "KEPT": send_reply}),
         (draft_reply, send_reply),
     ],
 )
@@ -466,38 +466,48 @@ root_agent = Workflow(
 <p class="src">v4/helpdesk/agent.py</p>
 
 <!--
-This is the whole control flow of v4, in agent.py. Each tuple is an edge, read left to right; a dict maps a route to the next node. Click through it line by line. screen is code: v2's card-number guardrail, now a graph step. classify is an LLM agent with output_schema=Ticket. route_ticket is code and sends refunds down the workflow and everything else to the v3 helpdesk. check_refund applies the refund policy and fixes the amount in code. confirm pauses and asks the customer. refund_if_confirmed issues the refund only on an explicit yes, then draft_reply, an LLM, writes the reply about a refund that has already happened. send_reply is the single exit.
+This is the whole control flow of v4, in agent.py. Each tuple is an edge, read left to right; a dict maps a route to the next node. Click through it line by line. screen is code: v2's card-number guardrail, now a graph step. classify is an LLM agent with output_schema=Ticket: cancel, return or other. route_ticket is code and sends cancels and returns down the workflow, everything else to the v3 helpdesk. check_order applies the shop's policy by order status (next slide). confirm pauses and asks the customer. apply_change calls cancel_order or create_return only on an explicit yes. Then draft_reply, an LLM, writes the reply about what has already happened, and send_reply is the single exit.
 -->
 
 ---
 routeAlias: v4-nodes
 ---
 
-# Nodes are plain functions
+# Nodes are plain functions, and the policy is code
 
 <div class="two">
 <div class="col">
 <p class="pt">A node returns an <b>Event</b>: <code>route</code> picks the next edge, <code>output</code> is the next node's input</p>
 <p class="pt">A <b>type hint</b> converts the input: <code>node_input: Ticket</code></p>
-<p class="pt">Data needed later, like the refund amount, goes in <b>ctx.state</b></p>
+<p class="pt">Data needed later goes in <b>ctx.state</b></p>
+<table class="tbl policy">
+<thead><tr><th>Order status</th><th>Possible</th></tr></thead>
+<tbody>
+<tr><td>processing</td><td>cancel, refund now</td></tr>
+<tr><td>in transit</td><td>nothing yet</td></tr>
+<tr><td>delivered ≤ 30 days</td><td>return</td></tr>
+<tr><td>older</td><td>window closed</td></tr>
+</tbody>
+</table>
 </div>
 <div class="col code-sm">
 
-```python {*|1-4|6-11|12-14}
+```python {*|1-4|6-13|14-15}
 def route_ticket(ctx: Context, node_input: Ticket):
-    if node_input.category == "refund":
-        return Event(route="REFUND", output=node_input)
+    if node_input.category in ("cancel", "return"):
+        return Event(route="ORDER_CHANGE", output=node_input)
     return Event(route="OTHER", output=_customer_message(ctx))
 
-def check_refund(ctx: Context, node_input: Ticket):
+def check_order(ctx: Context, node_input: Ticket):
     order = ORDERS.get(node_input.order_id)
-    if order is None or order["status"] != "shipped":
-        return Event(route="NOT_ELIGIBLE",
-                     output="Order ... hasn't shipped yet, ...")
-    refund = {"order_id": node_input.order_id,
-              "amount_eur": order["total_eur"]}
-    ctx.state["refund"] = refund  # for the nodes after confirm
-    return Event(route="ELIGIBLE", output=refund)
+    if order["status"] == "processing":
+        change = {"action": "cancel", ...}
+    elif delivered_within_30_days(order):
+        change = {"action": "return", ...}
+    else:
+        return Event(route="NOT_POSSIBLE", output="...")
+    ctx.state["order_change"] = change  # for later nodes
+    return Event(route="POSSIBLE", output=change)
 ```
 
 <p class="src">simplified from v4/helpdesk/nodes.py</p>
@@ -505,7 +515,7 @@ def check_refund(ctx: Context, node_input: Ticket):
 </div>
 
 <!--
-The code steps live in nodes.py as ordinary functions. route_ticket receives the classifier's output; because of the type hint it arrives as a Ticket, the pydantic model classify returns through output_schema. It returns an Event whose route picks the edge and whose output becomes the next node's node_input. check_refund is the refund policy, in code: the order must exist and have shipped, and it's refunded in full. The amount is decided here, not by the LLM. It's saved in ctx.state because the nodes after the customer's confirmation need it. Note: agents inside a workflow run single-turn and see only their node_input, not the whole conversation, which is why route_ticket passes the customer's own text on to the helpdesk.
+The code steps live in nodes.py as ordinary functions. route_ticket receives the classifier's output; because of the type hint it arrives as a Ticket, the pydantic model classify returns through output_schema. It returns an Event whose route picks the edge and whose output becomes the next node's node_input. check_order is the shop's policy, in code, by order status: a processing order can be cancelled with an immediate refund; an order in transit can't be changed yet; a delivered order can be returned within 30 days; after that the window is closed. The amount and the action are decided here, not by the LLM, and saved in ctx.state for the nodes after the customer's confirmation. Sample orders: A-1043 is processing, A-1044 is in transit, A-1042 was delivered 6 days ago. Note: agents inside a workflow run single-turn and see only their node_input, which is why route_ticket passes the customer's own text on to the helpdesk.
 -->
 
 ---
@@ -517,17 +527,14 @@ routeAlias: v4-hitl
 <div class="twoeq wideleft">
 <div class="col code-sm">
 
-```python {*|2|3-8}
+```python {*|2-6|7}
 def confirm(ctx: Context, node_input: dict):
-    yield RequestInput(   # the workflow pauses here
-        message=(
-            f"Order {node_input['order_id']} shipped with "
-            f"{node_input['carrier']} and cost "
-            f"{node_input['amount_eur']:.2f} EUR. I can refund "
-            "the full amount. Shall I go ahead? (yes/no)"
-        ),
-        payload=node_input,
-    )
+    if node_input["action"] == "cancel":
+        question = (f"Order {node_input['order_id']} "
+            "hasn't shipped yet. I can cancel it and refund "
+            "the full amount. Shall I go ahead? (yes/no)")
+    else: ...  # the return: label now, refund later
+    yield RequestInput(message=question, payload=node_input)
 ```
 
 <p class="src">simplified from v4/helpdesk/nodes.py</p>
@@ -538,51 +545,53 @@ def confirm(ctx: Context, node_input: dict):
 Event 5 · node=confirm
   PAUSED  waiting for the customer to confirm
 
-  HELPDESK: Order A-1042 shipped with DHL ...
+  HELPDESK: Order A-1043 (120.00 EUR) hasn't ...
   USER: yes
   (resumes the paused workflow, same session)
 
-Event 6 · node=refund_if_confirmed
-  route        REFUNDED
+Event 6 · node=apply_change
+  route        DONE
 Event 7 · node=draft_reply
-  text  Good news: we've refunded 59.90 EUR ...
+  text  Done: order A-1043 is cancelled, ...
 ```
 
 <p class="src">python trace.py --offline</p>
 </div>
 </div>
 
-<p class="lede">The customer can only confirm or cancel: code already fixed the policy and the amount.</p>
+<p class="lede">The customer can only confirm or decline: code already applied the policy and fixed the amount.</p>
 
 <!--
-confirm is a generator. It echoes the order details that check_refund looked up (order, carrier, amount) and yields RequestInput. The workflow pauses and the request is stored in the session. The customer's answer resumes the same session and becomes this node's output, so refund_if_confirmed receives "yes" or "no" and issues the refund only on an explicit yes. Only then does draft_reply, the LLM, write the reply: it describes a refund that has already happened.
+confirm is a generator. It echoes what will happen, a cancellation with an immediate refund or a return with a label and a refund once the item is back, and yields RequestInput. The workflow pauses and the request is stored in the session. The customer's answer resumes the same session and becomes this node's output, so apply_change receives "yes" or "no" and calls cancel_order or create_return only on an explicit yes. Only then does draft_reply, the LLM, write the reply: it describes something that has already happened.
 
-Key point: who answers the pause? ADK doesn't decide. Whoever sends the matching FunctionResponse to the adk_request_input call resumes the session. Here that's fine, because code already applied the policy and fixed the amount, so the customer can only confirm or cancel an allowed refund. If a staff member had to approve instead, the pause would need routing to a back-office tool: notify staff, let them answer in their own app with its own login, and resume the customer's session from there.
+Key point: who answers the pause? ADK doesn't decide. Whoever sends the matching FunctionResponse to the adk_request_input call resumes the session. Here that's fine, because code already applied the policy and fixed the amount, so the customer can only confirm or decline something that's allowed anyway. If a staff member had to approve instead, the pause would need routing to a back-office tool: notify staff, let them answer in their own app with its own login, and resume the customer's session from there.
 
 The pause is durable: progress lives in the session's events, so with a database session service the answer can come much later. Gotcha: the pause is implemented as an exception, so don't catch BaseException in a node.
 -->
+
 ---
 routeAlias: v4-routes
 ---
 
-# One workflow, four routes
+# One workflow, five routes
 
 <table class="tbl">
 <thead>
-<tr><th style="width:36%">Customer message</th><th style="width:18%">Route</th><th style="width:46%">What runs</th></tr>
+<tr><th style="width:34%">Customer message</th><th style="width:20%">Route</th><th style="width:46%">What runs</th></tr>
 </thead>
 <tbody>
-<tr><td>Where is my order A-1042?</td><td>OTHER</td><td>The v3 team: helpdesk transfers to billing</td></tr>
-<tr><td>I'd like a refund for order A-1042</td><td>REFUND, ELIGIBLE</td><td>Policy check, the customer confirms, refund issued, reply drafted</td></tr>
-<tr><td>Please refund order A-1043</td><td>NOT_ELIGIBLE</td><td>Not shipped yet: the customer is never asked, no LLM reply</td></tr>
-<tr><td>Refund A-1042 to my card 4111 …</td><td>BLOCKED</td><td>No model is called at all</td></tr>
+<tr><td>Please cancel A-1043</td><td>POSSIBLE, DONE</td><td>Processing: the customer confirms, order cancelled, refund issued</td></tr>
+<tr><td>I want to return A-1042</td><td>POSSIBLE, DONE</td><td>Delivered 6 days ago: the customer confirms, return label, refund once it's back</td></tr>
+<tr><td>Can I still cancel A-1044?</td><td>NOT_POSSIBLE</td><td>In transit: the customer is never asked, no LLM reply</td></tr>
+<tr><td>Where is my order A-1044?</td><td>OTHER</td><td>The v3 team: helpdesk transfers to billing</td></tr>
+<tr><td>… my card 4111 …</td><td>BLOCKED</td><td>No model is called at all</td></tr>
 </tbody>
 </table>
 
 <p class="lede">Every route is code you can test, and every step shows up as an Event.</p>
 
 <!--
-These are the four example messages in v4's trace.py --offline. An order question goes to OTHER and the v3 team handles it exactly as before. A refund for a shipped order goes through every step and pauses for the customer to confirm. A refund for an order that hasn't shipped is refused by the policy in code, so the customer is never asked and no LLM writes a reply. A message with a card number is blocked by the first node, before any model sees it. Beyond this agent, workflows also do fan-out and fan-in with JoinNode, loops with a routed back-edge, retries with RetryConfig, and dynamic workflows written as Python (next slide).
+These are the five example messages in v4's trace.py --offline. A cancellation for a processing order goes through every step, pauses for the customer, cancels the order and refunds it. A return for an order delivered 6 days ago does the same, but creates a return label; the refund comes later, once the warehouse gets the item. An order in transit can't be changed yet, so the policy in code answers directly: the customer is never asked and no LLM writes the reply. An order question goes to OTHER and the v3 team handles it exactly as before. A message with a card number is blocked by the first node, before any model sees it. Beyond this agent, workflows also do fan-out and fan-in with JoinNode, loops with a routed back-edge, retries with RetryConfig, and dynamic workflows written as Python (next slide).
 -->
 
 ---
@@ -593,8 +602,8 @@ routeAlias: v4-pick
 
 <div class="cards3">
 <div class="card llm-card"><p class="tag tadk">LLM</p><h3>Judgment and language</h3><p class="cbody">classify, draft_reply, and the v3 team for open-ended questions</p></div>
-<div class="card"><p class="tag">Code</p><h3>Known order, hard rules</h3><p class="cbody">screen, route_ticket, check_refund, refund_if_confirmed, send_reply</p></div>
-<div class="card human-card"><p class="tag tlg">Customer</p><h3>Risky or irreversible</h3><p class="cbody">confirm: an explicit yes before any money moves</p></div>
+<div class="card"><p class="tag">Code</p><h3>Known order, hard rules</h3><p class="cbody">screen, route_ticket, check_order, apply_change, send_reply</p></div>
+<div class="card human-card"><p class="tag tlg">Customer</p><h3>Risky or irreversible</h3><p class="cbody">confirm: an explicit yes before an order is changed</p></div>
 </div>
 
 <p class="lede">The spectrum from the start of the talk, inside one agent.</p>
@@ -733,10 +742,10 @@ root_agent = Workflow(
         ("START", screen),
         (screen, {"OK": classify, "BLOCKED": send_reply}),
         (classify, route_ticket),
-        (route_ticket, {"REFUND": check_refund, "OTHER": helpdesk}),
-        (check_refund, {"ELIGIBLE": confirm, "NOT_ELIGIBLE": send_reply}),
-        (confirm, refund_if_confirmed),
-        (refund_if_confirmed, {"REFUNDED": draft_reply, "CANCELLED": send_reply}),
+        (route_ticket, {"ORDER_CHANGE": check_order, "OTHER": helpdesk}),
+        (check_order, {"POSSIBLE": confirm, "NOT_POSSIBLE": send_reply}),
+        (confirm, apply_change),
+        (apply_change, {"DONE": draft_reply, "KEPT": send_reply}),
         (draft_reply, send_reply),
     ],
 )

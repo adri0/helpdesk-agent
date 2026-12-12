@@ -152,3 +152,6 @@
 .card.accent-card, .card.llm-card { border-color: rgba(56, 189, 248, 0.6); background: rgba(56, 189, 248, 0.04); }
 .card.human-card { border-color: rgba(250, 204, 21, 0.6); background: rgba(250, 204, 21, 0.04); }
 .card .tag:not(.tadk):not(.tlg) { color: var(--muted); }
+.tbl.policy { font-size: 0.72rem; margin-top: 0.6rem; }
+.glabel { width: 6.2rem; }
+.tbl.policy td, .tbl.policy th { padding: 0.18rem 0.45rem; }
