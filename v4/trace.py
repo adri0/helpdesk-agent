@@ -2,10 +2,10 @@
 
     python trace.py                        # four example messages, Gemini
     python trace.py --offline              # scripted models, no API key
-    python trace.py --offline --confirm no # answer the confirmation without a prompt
-    python trace.py "I want a refund for order A-1042"
+    python trace.py --offline --confirm no # answer every confirmation without a prompt
+    python trace.py "Please cancel order A-1043"
 
-When a refund pauses for confirmation, the script shows you the question
+When a cancellation or return pauses for confirmation, the script shows you the question
 as the customer, then resumes the same session with your answer.
 Lines starting with [tool_audit] come from the plugin.
 """
@@ -28,10 +28,11 @@ from google.genai import types
 from helpdesk.agent import app
 
 EXAMPLES = [
-    "Where is my order A-1042?",
-    "I'd like a refund for order A-1042, the shoes don't fit.",
-    "Please refund order A-1043.",
-    "Refund A-1042 to my card 4111 1111 1111 1111.",
+    "Where is my order A-1044?",
+    "Please cancel order A-1043, I ordered the wrong size.",
+    "I'd like to return order A-1042, the shoes don't fit.",
+    "Can I still cancel order A-1044?",
+    "Cancel A-1043 and refund it to my card 4111 1111 1111 1111.",
 ]
 
 BILLING_WORDS = {"order", "charge", "refund", "payment", "invoice"}
@@ -58,14 +59,22 @@ class ScriptedLlm(BaseLlm):
         message = _first_text(llm_request)
         order = re.search(r"[A-Z]-\d{4}", message)
         if self.role == "classify":
-            category = "refund" if "refund" in message.lower() else "other"
+            words = message.lower()
+            category = ("cancel" if "cancel" in words
+                        else "return" if "return" in words else "other")
             yield _text(json.dumps({"category": category,
                                     "order_id": order.group() if order else None}))
             return
         if self.role == "draft_reply":
-            refund = json.loads(re.search(r"\{.*\}", message).group())
-            yield _text(f"Good news: we've refunded {refund['amount_eur']:.2f} EUR "
-                        f"for order {refund['order_id']}. It should reach you in 5 to 7 days.")
+            result = json.loads(re.search(r"\{.*\}", message).group())
+            if result["action"] == "cancelled":
+                text = (f"Done: order {result['order_id']} is cancelled, and "
+                        f"{result['refund_eur']:.2f} EUR is on its way back to you.")
+            else:
+                text = (f"Your return {result['return_id']} is open. Print your label at "
+                        f"{result['label_url']}; we'll refund {result['refund_eur']:.2f} EUR "
+                        "once the item reaches our warehouse.")
+            yield _text(text)
             return
         if self.role == "helpdesk":
             words = set(re.findall(r"[a-z]+", message.lower()))
@@ -90,8 +99,10 @@ def _first_text(llm_request: LlmRequest) -> str:
 def _reply_to_tool(part: types.Part) -> str | None:
     name, result = part.function_response.name, part.function_response.response
     if name == "lookup_order":
-        return (f"Order {result['order_id']} has {result['status']} and "
-                f"should arrive by {result['eta']}.")
+        if result["status"] == "delivered":
+            return f"Order {result['order_id']} was delivered on {result['delivered_on']}."
+        return (f"Order {result['order_id']} is {result['status']} and "
+                f"should arrive on {result['eta']}.")
     if name == "search_help_articles":
         match = re.search(r'\\"body\\": \\"(.*?)\\"', json.dumps(result))
         return match.group(1) if match else "I couldn't find a help article for that."
