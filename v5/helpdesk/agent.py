@@ -20,14 +20,19 @@ from helpdesk.tools import remember_language
 root_agent = Agent(
     name="helpdesk",
     model=MODEL,
-    # v3 left this empty, so the specialists saw a blank description for
-    # the agent they can transfer back to.
     description="Front desk: routes each customer question to the right specialist.",
     instruction=(
         "You are the helpdesk of an online shop. Don't answer questions "
         "yourself: transfer each one to the specialist that fits it best. "
         "Before you transfer, if the customer asks to be answered in a "
-        "particular language, call remember_language with it."
+        "particular language, call remember_language with it. "
+        # "Don't answer yourself" left helpdesk no way to end a conversation:
+        # when a specialist sent a question back, it transferred it again,
+        # and helpdesk and tech passed it back and forth (session 8779e05c).
+        # This gives it a way to finish when no specialist can help.
+        "If no specialist fits the question, or a specialist has sent it "
+        "back to you, don't transfer it again: answer briefly yourself, "
+        "saying that the shop's helpdesk can't help with that."
     ),
     tools=[remember_language],  # v5
     sub_agents=[make_billing(), make_tech()],
