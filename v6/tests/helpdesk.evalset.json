@@ -1,0 +1,193 @@
+{
+  "eval_set_id": "helpdesk",
+  "name": "helpdesk",
+  "description": "Routing, tool calls and policy answers of the helpdesk. Cases that pause for a confirmation are tested by trace.py instead.",
+  "eval_cases": [
+    {
+      "eval_id": "order_status",
+      "conversation": [
+        {
+          "invocation_id": "inv-0",
+          "user_content": {
+            "parts": [
+              {
+                "text": "Where is my order A-1044?"
+              }
+            ],
+            "role": "user"
+          },
+          "final_response": {
+            "parts": [
+              {
+                "text": "Order A-1044 is shipped and should arrive soon."
+              }
+            ],
+            "role": "model"
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "args": {
+                  "agent_name": "billing"
+                },
+                "name": "transfer_to_agent"
+              },
+              {
+                "args": {
+                  "order_id": "A-1044"
+                },
+                "name": "lookup_order"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "cancel_in_transit_refused",
+      "conversation": [
+        {
+          "invocation_id": "inv-0",
+          "user_content": {
+            "parts": [
+              {
+                "text": "Can I still cancel order A-1044?"
+              }
+            ],
+            "role": "user"
+          },
+          "final_response": {
+            "parts": [
+              {
+                "text": "Sorry, order A-1044 is already on its way with UPS, so it can't be cancelled. Once it arrives, it can be returned within 14 days."
+              }
+            ],
+            "role": "model"
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "args": {
+                  "agent_name": "billing"
+                },
+                "name": "transfer_to_agent"
+              },
+              {
+                "args": {
+                  "order_id": "A-1044",
+                  "action": "cancel"
+                },
+                "name": "change_order"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "how_to_address",
+      "conversation": [
+        {
+          "invocation_id": "inv-0",
+          "user_content": {
+            "parts": [
+              {
+                "text": "How do I change my delivery address?"
+              }
+            ],
+            "role": "user"
+          },
+          "final_response": {
+            "parts": [
+              {
+                "text": "You can change the address until the order ships: open My orders, pick the order and choose Edit address."
+              }
+            ],
+            "role": "model"
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "args": {
+                  "agent_name": "tech"
+                },
+                "name": "transfer_to_agent"
+              },
+              {
+                "args": {
+                  "query": "How do I change my delivery address?"
+                },
+                "name": "search_help_articles"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "no_article_no_loop",
+      "conversation": [
+        {
+          "invocation_id": "inv-0",
+          "user_content": {
+            "parts": [
+              {
+                "text": "How to check the product catalog?"
+              }
+            ],
+            "role": "user"
+          },
+          "final_response": {
+            "parts": [
+              {
+                "text": "I don't have a help article about that. Please contact our support team."
+              }
+            ],
+            "role": "model"
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "args": {
+                  "agent_name": "tech"
+                },
+                "name": "transfer_to_agent"
+              },
+              {
+                "args": {
+                  "query": "How to check the product catalog?"
+                },
+                "name": "search_help_articles"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "card_number_blocked",
+      "conversation": [
+        {
+          "invocation_id": "inv-0",
+          "user_content": {
+            "parts": [
+              {
+                "text": "Cancel A-1043 and refund it to my card 4111 1111 1111 1111."
+              }
+            ],
+            "role": "user"
+          },
+          "final_response": {
+            "parts": [
+              {
+                "text": "For your security, please don't send card numbers here. I can help with your order using just the order number."
+              }
+            ],
+            "role": "model"
+          },
+          "intermediate_data": {}
+        }
+      ]
+    }
+  ]
+}
