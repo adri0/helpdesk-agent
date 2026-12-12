@@ -1,6 +1,6 @@
 ---
 theme: default
-title: "Google ADK: Principles, Concepts and LangGraph"
+title: "Google's Agent Development Kit approach to building agents"
 info: |
   A 45-minute developer talk on Google's Agent Development Kit (ADK) 2.x,
   built around the helpdesk agent in this repo (v1/, v2/, v3/ ...).
@@ -12,14 +12,14 @@ layout: cover
 routeAlias: cover
 ---
 
-# Google ADK
+# Google's Agent Development Kit approach to building agents
 
-Principles, core concepts, and how it compares with LangGraph
+One helpdesk agent, built step by step with ADK 2.x
 
 <div class="cover-by">[Speaker name] · [Team] · [Date]</div>
 
 <!--
-Welcome. This talk is for people who build with LLMs, from those who have shipped agents to those who have only called a chat API. Goal: by the end you should understand how ADK thinks (events, state, agents and workflows), and be able to judge when you would pick it over LangGraph. Everything here reflects ADK 2.x (2.16 in Python as of early December 2026). Many tutorials online still show 1.x APIs.
+Welcome. This talk is for people who build with LLMs, from those who have shipped agents to those who have only called a chat API. Goal: by the end you should understand how ADK thinks (events, state, agents and workflows), and know where it fits among agent frameworks. Everything here reflects ADK 2.x (2.16 in Python as of early December 2026). Many tutorials online still show 1.x APIs.
 -->
 
 ---
@@ -48,15 +48,17 @@ routeAlias: roadmap
 # Where we’re going
 
 <div class="road">
-<div class="rrow"><p class="rnum">01</p><p class="rtxt">Agent basics: the loop, and the agentic-to-deterministic spectrum</p><p class="rmin">5 min</p></div>
-<div class="rrow"><p class="rnum">02</p><p class="rtxt">What ADK is, and the principles behind it</p><p class="rmin">6 min</p></div>
-<div class="rrow"><p class="rnum">03</p><p class="rtxt">Core concepts: agents, tools, events, state, workflows</p><p class="rmin">15 min</p></div>
-<div class="rrow"><p class="rnum">04</p><p class="rtxt">ADK vs LangGraph, and when to pick which</p><p class="rmin">10 min</p></div>
-<div class="rrow"><p class="rnum">05</p><p class="rtxt">Demo, going to production, takeaways</p><p class="rmin">9 min</p></div>
+<div class="rrow"><p class="rnum">01</p><p class="rtxt">Anatomy of an ADK agent</p><p class="rmin">8 min</p></div>
+<div class="rrow"><p class="rnum">02</p><p class="rtxt">Giving the agent capabilities: tools, MCP, callbacks</p><p class="rmin">4 min</p></div>
+<div class="rrow"><p class="rnum">03</p><p class="rtxt">Composing agents: with an LLM, and with code</p><p class="rmin">9 min</p></div>
+<div class="rrow"><p class="rnum">04</p><p class="rtxt">State and memory</p><p class="rmin">3 min</p></div>
+<div class="rrow"><p class="rnum">05</p><p class="rtxt">Demo: the agent running</p><p class="rmin">4 min</p></div>
+<div class="rrow"><p class="rnum">06</p><p class="rtxt">Going to production</p><p class="rmin">2 min</p></div>
+<div class="rrow"><p class="rnum">07</p><p class="rtxt">Takeaways and Q&amp;A</p><p class="rmin">1 min</p></div>
 </div>
 
 <!--
-Five parts. The core concepts section is the heart of the talk; the comparison builds on it, so I won’t compare frameworks until we share the vocabulary. Questions are welcome at any point, but I’ll keep a short Q&A at the end as well.
+Seven parts, after this short intro. We build one helpdesk agent step by step: first one agent, then tools and callbacks, then a team of agents and a workflow, then memory. Sections 1 and 3 are the core of the talk. Then a demo, a word on production, and three takeaways. Questions are welcome at any point, but I’ll keep a short Q&A at the end as well.
 -->
 
 ---
@@ -97,7 +99,7 @@ routeAlias: spectrum
 <p class="lede">Most real systems mix both: a deterministic skeleton, with agentic steps where judgment is needed.</p>
 
 <!--
-This spectrum frames the rest of the talk. Left: maximum flexibility, minimum predictability. Right: the opposite. The interesting design question is never ‘agents or workflows?’ but ‘which steps need judgment?’ Classifying a free-text ticket needs judgment. Checking whether a refund exceeds 500 euros does not. ADK 2.0’s main change is that it now covers the whole spectrum natively. Keep this picture in mind when we compare with LangGraph.
+This spectrum frames the rest of the talk. Left: maximum flexibility, minimum predictability. Right: the opposite. The interesting design question is never ‘agents or workflows?’ but ‘which steps need judgment?’ Classifying a free-text ticket needs judgment. Checking whether a refund exceeds 500 euros does not. ADK 2.0’s main change is that it now covers the whole spectrum natively. Spoken only, no slide: LangGraph has moved the same way from the other end (LangChain’s create_agent runs on a LangGraph graph), so both now do agents and graphs; choose by ecosystem and how much control you need, not by old headlines.
 -->
 
 ---
@@ -893,166 +895,26 @@ Recap of how far the agent has come, one click per version. v1: one instruction,
 -->
 
 ---
-routeAlias: thennow
----
-
-# The old headline was agents versus graphs. Both now do both.
-
-<div class="twoeq">
-<div class="card"><p class="eyebrow">2024–2025</p><h3>Different starting points</h3>
-<p class="cbody"><b>ADK</b>: agent-first. You define agents and how they delegate.</p>
-<p class="cbody"><b>LangGraph</b>: graph-first. You define a StateGraph with nodes, edges and reducers.</p></div>
-<div class="card"><p class="eyebrow">2026</p><h3>Converging</h3>
-<p class="cbody"><b>ADK 2.0</b>: the Workflow Runtime executes everything as a graph.</p>
-<p class="cbody"><b>LangGraph 1.x</b>: prebuilt agents such as LangChain’s create_agent run on top of the graph.</p></div>
-</div>
-<p class="lede">So compare on state, durability, tooling and ecosystem, not on agents versus graphs.</p>
-
-<!--
-Many blog posts still say ‘ADK is agent hierarchies, LangGraph is nodes and edges’. That was true in 2025 and is out of date now. ADK 2.0 put a graph engine under everything, and commentators describe the Workflow Runtime as direct competition with LangGraph’s StateGraph. From the other side, LangChain 1.0’s create_agent is built on LangGraph, so LangGraph users get a ready-made agent loop. LangGraph is on 1.2.x in Python (1.2.22 as of mid-November 2026) and 1.7.x in JavaScript. Recent additions include per-node timeouts and error handlers (1.2.0, May 2026) and interrupt() with response_schema. So the honest comparison is about how each one models state and durability, and about ecosystem.
--->
-
----
-routeAlias: sidebyside
----
-
-# The same triage flow, both ways
-
-<div class="twoeq">
-<div class="col"><p class="tag tadk">ADK 2.0</p>
-
-```python
-root_agent = Workflow(
-    name="triage",
-    edges=[
-        ("START", classify, route),
-        (route, {
-            "BILLING": draft_refund,
-            "OTHER": escalate,
-        }),
-        (draft_refund, approve, send),
-    ],
-)
-# approve: yield RequestInput(...)
-```
-
-</div>
-<div class="col"><p class="tag tlg">LangGraph 1.2</p>
-
-```python
-g = StateGraph(TicketState)
-g.add_node("classify", classify)
-g.add_node("draft_refund", draft_refund)
-g.add_node("escalate", escalate)
-g.add_node("approve", approve)
-g.add_edge(START, "classify")
-g.add_conditional_edges("classify", route,
-    {"billing": "draft_refund",
-     "other": "escalate"})
-g.add_edge("draft_refund", "approve")
-app = g.compile(checkpointer=saver)
-# approve: answer = interrupt(draft)
-```
-
-</div>
-</div>
-<p class="lede">ADK passes each node’s output along the edge. LangGraph nodes read and update one shared, typed state.</p>
-
-<!--
-Put the two side by side and the similarity is obvious: nodes, conditional routing, a pause for approval. The real difference is the data model. In ADK, the output of a node flows along the edge as node_input, with session state as a shared scratchpad. In LangGraph, every node receives the whole typed state object and returns partial updates, merged by reducers. LangGraph’s model is more explicit and gives fine-grained control over concurrent updates; ADK’s is lighter for pipelines. Durability: LangGraph needs a checkpointer to pause and resume; ADK persists through its session service. LangGraph’s send step is omitted to keep the slide readable.
--->
-
----
-routeAlias: table
----
-
-# Side by side
-
-<table class="tbl cmp">
-<thead>
-<tr><th style="width:20%">Dimension</th><th style="width:40%">ADK 2.x</th><th style="width:40%">LangGraph 1.2.x</th></tr>
-</thead>
-<tbody>
-<tr><td>Default abstraction</td><td>Agent, plus a Workflow graph for control</td><td>StateGraph of nodes over typed state</td></tr>
-<tr><td>State</td><td>Session state and event log, pluggable services</td><td>Typed state, reducers, checkpointers</td></tr>
-<tr><td>Pause and resume</td><td>RequestInput, tool confirmation</td><td>interrupt(), checkpoints, time travel</td></tr>
-<tr><td>Dev tooling</td><td>adk web, built-in eval, user simulation</td><td>LangGraph Studio, LangSmith</td></tr>
-<tr><td>Deployment</td><td>Cloud Run, GKE, Agent Runtime</td><td>LangSmith Deployment, self-hosted</td></tr>
-<tr><td>Ecosystem</td><td>MCP and A2A built in, Google Cloud</td><td>LangChain integrations, MCP adapters</td></tr>
-<tr><td>Languages</td><td>Python, Java, Kotlin, Go, TypeScript</td><td>Python, JavaScript and TypeScript</td></tr>
-</tbody>
-</table>
-
-<!--
-Walk through row by row, but don’t read it. State is the deepest difference: LangGraph’s typed state with reducers is very explicit; ADK’s event log plus state_delta is more implicit but gives you a full audit trail for free. Pause and resume: both are mature now. LangGraph has time travel, meaning you can rewind to a checkpoint and fork. ADK resumes from the event log. Deployment naming changed on both sides: LangGraph Platform is now LangSmith Deployment, and Vertex AI Agent Engine is now Agent Runtime on Gemini Enterprise Agent Platform. Languages is a real differentiator if your team writes Java, Go or Kotlin. Verified on Dec 8, 2026 against the LangGraph changelog and adk.dev; re-check before presenting.
--->
-
----
-routeAlias: fit
----
-
-# Where each one fits
-
-<div class="twoeq">
-<div class="card"><p class="tag tadk">Choose ADK when</p>
-<ul class="lst">
-<li>You run on Google Cloud or build on Gemini</li>
-<li>Your team writes Java, Go or Kotlin</li>
-<li>Agents must talk to other agents over A2A</li>
-<li>You want dev UI, eval and deploy in one kit</li>
-</ul></div>
-<div class="card"><p class="tag tlg">Choose LangGraph when</p>
-<ul class="lst">
-<li>You need fine-grained control of state updates</li>
-<li>You already use LangChain or LangSmith</li>
-<li>You want provider-neutral hosting and tracing</li>
-<li>You rely on time travel to debug and replay</li>
-</ul></div>
-</div>
-<p class="lede">Both are open source, both run any major model, and both interoperate over MCP.</p>
-
-<!--
-This is the slide most people will photograph, so be balanced. Neither is a bad choice in 2026. The deciding factors are usually ecosystem and team skills, not features: if you are on Google Cloud with Java services, ADK is natural; if your team already lives in LangSmith, LangGraph is natural. ADK can also be used without Google Cloud: it runs anywhere Python runs, and with non-Gemini models. A2A means you don’t have to pick just one: an ADK agent can call a LangGraph agent exposed over A2A.
--->
-
----
-routeAlias: others
----
-
-# Other frameworks, in one line each
-
-<div class="others">
-<div class="orow"><p class="oname">OpenAI Agents SDK</p><p class="odesc">Lightweight agents with handoffs, guardrails and tracing</p></div>
-<div class="orow"><p class="oname">CrewAI</p><p class="odesc">Role-based crews of agents, plus event-driven Flows</p></div>
-<div class="orow"><p class="oname">Microsoft Agent Framework</p><p class="odesc">Successor to AutoGen and Semantic Kernel, for .NET and Python</p></div>
-<div class="orow"><p class="oname">Pydantic AI</p><p class="odesc">Type-safe agents in the Pydantic style, with graph support</p></div>
-</div>
-
-<!--
-Keep this to a minute. The point is that the concepts in this talk transfer: every one of these has a loop, tools, some notion of state, and a story for multi-agent work. Verify current status of each before presenting; this space moves monthly.
--->
-
----
 routeAlias: demo
 ---
 
-# Triage a support ticket, both ways
+# The helpdesk, running
 
 <div class="flow">
-<div class="node dk">Ticket</div><div class="arr"></div>
-<div class="node dk acc">Classify<br>(LLM)</div><div class="arr"></div>
-<div class="node dk">Route<br>(code)</div><div class="arr"></div>
-<div class="node dk acc">Draft reply<br>(LLM)</div><div class="arr"></div>
-<div class="node dk">Human<br>approval</div>
+<div class="node dk">Customer</div><div class="arr"></div>
+<div class="node dk acc">helpdesk<br>(LLM)</div><div class="arr"></div>
+<div class="node dk acc">billing<br>(LLM)</div><div class="arr"></div>
+<div class="node dk">change_order<br>(code)</div><div class="arr"></div>
+<div class="node dk">Customer<br>confirms</div>
 </div>
 <ol class="lst dkl">
-<li>Run the ADK workflow in adk web and follow the event trace</li>
-<li>Pause at approval, then resume with a reply</li>
-<li>Run the same flow in LangGraph Studio and compare the state view</li>
+<li>Ask to return A-1042 in adk web and follow the event trace</li>
+<li>Pause at the confirmation, then resume with “yes”</li>
+<li>Start a new session: the language and the past ticket carry over</li>
 </ol>
 
 <!--
-Six minutes. Prepare a recorded fallback in case of network problems. Point 1: in the ADK dev UI, click through the events. Show the model call, the route event and the state_delta. This makes the Events concept concrete. Point 2: trigger the RequestInput pause, show that the session is waiting, then reply. Point 3: same flow in LangGraph Studio; highlight that you see the whole typed state at each step, rather than an event list. [Add repo link for the demo code.]
+Four minutes. Keep a recorded fallback in case of network problems. Point 1: run the final agent (v5) in adk web, ask to return A-1042 and reply in Polish, and click through the events: the transfer to billing, the change_order tool call, the route event and the state_delta. Point 2: the workflow pauses at confirm; show that the session is waiting, then answer yes and watch apply_change and report run. Point 3: start a new session and ask about the return from last time: the state already holds user:language and billing finds the earlier ticket with load_memory. Repo: github.com/adri0/helpdesk-agent, folder v5/.
 -->
 
 ---
@@ -1115,11 +977,10 @@ routeAlias: qa
 <div class="srcs">
 <p class="small dkl">ADK docs: adk.dev</p>
 <p class="small dkl">Why we built ADK 2.0: developers.googleblog.com</p>
-<p class="small dkl">LangGraph changelog: docs.langchain.com</p>
-<p class="small dkl">[Demo repo link]</p>
+<p class="small dkl">Sample agent: github.com/adri0/helpdesk-agent</p>
 </div>
 
 <!--
-Sources used for this deck (checked Dec 8, 2026): adk.dev/2.0 and adk.dev/graphs (routes, human input, dynamic workflows); developers.googleblog.com/en/why-we-built-adk-20; pypi.org/project/google-adk; docs.langchain.com/oss/python/releases/changelog.
+Sources used for this deck (checked Dec 8, 2026): adk.dev/2.0 and adk.dev/graphs (routes, human input, dynamic workflows); developers.googleblog.com/en/why-we-built-adk-20; pypi.org/project/google-adk.
 -->
 
