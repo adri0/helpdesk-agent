@@ -1,0 +1,2 @@
+google-adk[mcp,eval,a2a]>=2.16,<3
+pytest
