@@ -245,35 +245,6 @@ This is the most important mental model in ADK. The Runner drives execution, and
 -->
 
 ---
-routeAlias: state
----
-
-# Four kinds of context, each with a pluggable service
-
-<div class="cards4">
-<div class="card"><h3>Session</h3><p class="cbody">One conversation and its event log</p></div>
-<div class="card"><h3>State</h3><p class="cbody">A key-value scratchpad, scoped by prefix</p></div>
-<div class="card"><h3>Memory</h3><p class="cbody">Knowledge searched across sessions</p></div>
-<div class="card"><h3>Artifacts</h3><p class="cbody">Files and binary blobs, versioned</p></div>
-</div>
-<table class="tbl">
-<thead>
-<tr><th style="width:22%">State key prefix</th><th style="width:78%">Scope</th></tr>
-</thead>
-<tbody>
-<tr><td>no prefix</td><td>This session only</td></tr>
-<tr><td>user:</td><td>All sessions of the same user</td></tr>
-<tr><td>app:</td><td>All users of the app</td></tr>
-<tr><td>temp:</td><td>This invocation only, never persisted</td></tr>
-</tbody>
-</table>
-<p class="small">Services: in-memory for dev, database for self-hosted, Google Cloud for managed</p>
-
-<!--
-Four distinct concepts that people often blur together. Session: one conversation thread. State: small structured values the agents read and write, like category or user preferences; the prefix sets its scope. Memory: long-term knowledge you search, across sessions, like ‘what did this customer complain about last month’. Artifacts: files, like an uploaded PDF or a generated image. Each is backed by a service interface: in-memory for local dev, a database implementation, or Google Cloud managed services. Swapping is a one-line change. Migration caveat: ADK 2.0 storage is not compatible with 1.x databases.
--->
-
----
 routeAlias: callbacks
 ---
 
@@ -645,6 +616,158 @@ Static graphs are great until the shape depends on data: process N items, branch
 -->
 
 ---
+routeAlias: state
+---
+
+# Four places to keep things
+
+<table class="tbl">
+<thead>
+<tr><th style="width:17%">Where</th><th style="width:43%">Lives for</th><th style="width:40%">In v5</th></tr>
+</thead>
+<tbody>
+<tr><td>state, no prefix</td><td>This session</td><td><code>order_change</code></td></tr>
+<tr><td>state, <code>user:</code></td><td>This customer, every session</td><td><code>user:language</code></td></tr>
+<tr><td>state, <code>app:</code></td><td>Everyone, every session</td><td>(not used)</td></tr>
+<tr><td>state, <code>temp:</code></td><td>This run only, never saved</td><td><code>temp:tool_calls</code></td></tr>
+<tr><td>Memory</td><td>Searched, across sessions</td><td>past tickets, via <code>load_memory</code></td></tr>
+</tbody>
+</table>
+<p class="small" style="margin-top:0.8rem !important">Session = one conversation and its event log. Artifacts = uploaded files, versioned (SaveFilesAsArtifactsPlugin, read with load_artifacts).</p>
+<p class="small">Each sits behind a service: in-memory, database, Google Cloud. Swapping one changes the Runner, not the agents.</p>
+
+<!--
+v4 forgets the customer as soon as the conversation ends. v5 makes it remember them. State is a dictionary on the session, and the key's prefix decides who shares it: no prefix is this session, user: is this customer in every session, app: is everyone, temp: is this run only and is never saved. Memory is different: you don't read a known key, you search it. Artifacts get one sentence: uploaded files, like a photo of a receipt, become versioned Artifacts with SaveFilesAsArtifactsPlugin and an agent reads them with load_artifacts. Each of these is a service: in-memory for dev, a database, or Google Cloud. Swapping one changes the Runner's arguments, not the agents. Caveat: ADK 2.x session storage isn't compatible with 1.x.
+-->
+
+---
+routeAlias: user-state
+---
+
+# <code>user:</code> state follows the customer into the next session
+
+<div class="twoeq wideleft">
+<div class="col code-sm">
+
+```python {*|5|8-12|14-17}
+# tools.py: a plain assignment, ADK files it under the user
+def remember_language(
+    language: str, tool_context: ToolContext
+) -> dict:
+    tool_context.state["user:language"] = language
+    return {"remembered": language}
+
+# specialists.py: filled from state before every model call
+LANGUAGE = (
+    " The customer's preferred language is: "
+    "{user:language?}. Always answer in it."
+)
+
+helpdesk = Agent(
+    ...,
+    tools=[remember_language],
+    sub_agents=[make_billing(), make_tech()],
+)
+```
+
+</div>
+<div class="col">
+<p class="pt">The coordinator calls <b>remember_language</b> when the customer asks for a language</p>
+<p class="pt">Every specialist's instruction contains <b>{user:language?}</b>; the <b>?</b> makes it optional</p>
+<p class="pt">The second session starts with this state, though the customer never mentions it again:</p>
+
+```text
+=== new session · state at start:
+    {"user:language": "Polish"}
+```
+
+</div>
+</div>
+
+<!--
+Writing user: state is a plain assignment from a tool. The coordinator gets remember_language, and its instruction says to call it before transferring if the customer asks for a language. Reading it needs no code: ADK fills {user:language?} in the instruction from state before every model call. The question mark makes it optional, so the template doesn't fail before the language is known. In the trace, the customer asks for Polish in the first visit; the second visit is a brand new session, and its state already holds user:language. Code: v5/helpdesk/tools.py and specialists.py.
+-->
+
+---
+routeAlias: memory
+---
+
+# Memory is searched, not read by key
+
+<div class="twoeq wideleft">
+<div class="col code-sm">
+
+```python {*|1-6|8-11}
+class SaveToMemoryPlugin(BasePlugin):
+    async def after_run_callback(self, *, invocation_context):
+        memory = invocation_context.memory_service
+        if memory is not None:
+            await memory.add_session_to_memory(
+                invocation_context.session)
+
+billing = Agent(
+    ...,
+    tools=[lookup_order, change_order, load_memory],
+)
+```
+
+</div>
+<div class="col">
+<p class="pt">A plugin saves every conversation to the memory service after each run</p>
+<p class="pt"><b>load_memory</b> is built in: it searches this customer's past sessions</p>
+
+```text
+USER: Hi again, any news on the
+      return for A-1042?
+→ billing: load_memory("A-1042")
+  2 memories, return R-A-1042 …
+```
+
+<p class="pt">Billing answers about R-A-1042 without calling change_order</p>
+</div>
+</div>
+
+<!--
+State holds known keys; Memory is searched. SaveToMemoryPlugin hands the session to the memory service after every run, so every conversation becomes searchable. billing gets ADK's built-in load_memory tool, and its instruction says to use it when the customer mentions an earlier conversation. In the trace's second visit, the customer asks about the return from last time; billing searches for A-1042, finds the earlier conversation, and answers about return R-A-1042 without touching change_order. InMemoryMemoryService matches keywords, which is enough for an order number. A production memory service, like Vertex AI Memory Bank, extracts facts and searches by meaning, with the same tool and the same plugin. Code: v5/helpdesk/plugins.py and specialists.py.
+-->
+
+---
+routeAlias: temp
+---
+
+# <code>temp:</code> lives for one run, and a pause ends the run
+
+<div class="twoeq">
+<div class="col">
+<p class="pt"><b>temp:</b> keys are cleared after every run and never saved</p>
+<p class="pt">The confirmation pause ends a run: the customer's "yes" is a <b>new run</b></p>
+<p class="pt">So the pending <b>order_change</b> stays plain session state</p>
+<p class="pt"><b>temp:</b> fits per-run bookkeeping, like the audit plugin's counter</p>
+</div>
+<div class="col code-sm">
+
+```python
+# ToolAuditPlugin.before_tool_callback
+state = tool_context.state
+state["temp:tool_calls"] = state.get("temp:tool_calls", 0) + 1
+```
+
+```text
+… change_order → confirm: PAUSED
+[tool_audit] 3 tool call(s) in this run
+USER: yes
+… apply_change → report
+[tool_audit] 1 tool call(s) in this run
+```
+
+</div>
+</div>
+
+<!--
+The trap with temp: it is cleared after every run, and a human-in-the-loop pause ends the run. When the customer answers yes, that is a new run, so a temp: key set before the pause would be gone. That's why v4 and v5 keep the pending order_change as plain session state. temp: is for things that only matter within one run; v5 uses it for the audit plugin's tool-call counter. In the trace, the first visit counts 3 calls before the pause and 1 after it, because the counter starts from zero on every customer message.
+-->
+
+---
 routeAlias: bigpic
 ---
 
@@ -674,7 +797,7 @@ Recap the whole core-concepts section with one diagram. The Runner executes a ro
 routeAlias: versions
 ---
 
-# The same agent, from v1 to v4
+# The same agent, from v1 to v5
 
 <div class="code-lg">
 
@@ -747,12 +870,26 @@ change_order = Workflow(
     ],
 )
 ```
+```python {4,8-9,11-12}
+# v5: remembers returning customers
+helpdesk = Agent(
+    ...,
+    tools=[remember_language],  # writes user:language
+    sub_agents=[make_billing(), make_tech()],
+)
+billing = Agent(
+    instruction=... + "{user:language?}",
+    tools=[lookup_order, change_order, load_memory],
+)
+app = App(..., plugins=[ToolAuditPlugin(),  # temp:tool_calls
+                        SaveToMemoryPlugin()])
+```
 ````
 
 </div>
 
 <!--
-Recap of how far the agent has come, one click per version. v1: one instruction, one tool. v2: the help-article MCP toolset joins lookup_order in the same tools list, the card-number guardrail is a before_model_callback, and the tool-audit plugin is registered once on the App. v3: the coordinator has no tools of its own; billing and tech specialists do the work as sub_agents. v4: the team stays the same, and billing gets change_order, a Workflow used as a tool, from change_order.py. These are trimmed copies of v1/ to v4/helpdesk/agent.py in the repo (docstrings and imports left out): update them here if the code changes.
+Recap of how far the agent has come, one click per version. v1: one instruction, one tool. v2: the help-article MCP toolset joins lookup_order in the same tools list, the card-number guardrail is a before_model_callback, and the tool-audit plugin is registered once on the App. v3: the coordinator has no tools of its own; billing and tech specialists do the work as sub_agents. v4: the team stays the same, and billing gets change_order, a Workflow used as a tool, from change_order.py. v5: the coordinator gets remember_language, the specialists read {user:language?}, billing gets load_memory, and the App gets SaveToMemoryPlugin. These are trimmed copies of v1/ to v5/helpdesk files in the repo (docstrings and imports left out): update them here if the code changes.
 -->
 
 ---
