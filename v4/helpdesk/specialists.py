@@ -1,4 +1,4 @@
-"""The LLM agents of the helpdesk: v3's coordinator and specialists.
+"""The helpdesk's specialists, billing and tech.
 
 Each one is built by a function, because an agent can have only one parent.
 """
