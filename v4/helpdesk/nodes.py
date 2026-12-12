@@ -44,7 +44,7 @@ def check_order(ctx: Context, node_input: Ticket):
     """The shop's policy, in code: what can happen depends on the order status.
 
     - processing: it can be cancelled, and the refund is automatic
-    - delivered within 30 days: a return can be started
+    - delivered within 14 days: a return can be started
     - shipped (in transit), or delivered longer ago: not possible here
     """
     order_id = (node_input.order_id or "").strip().upper()

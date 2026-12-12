@@ -53,8 +53,8 @@ The policy in `check_order`:
 |---|---|---|
 | processing (not shipped) | Cancel | Issued immediately by `cancel_order` |
 | shipped (in transit) | Nothing yet: wait for delivery, then return | None |
-| delivered, within 30 days | Start a return and get a label | Issued by the warehouse once the item arrives (outside this flow) |
-| delivered, more than 30 days ago | Nothing: the return window has closed | None |
+| delivered, within 14 days | Start a return and get a label | Issued by the warehouse once the item arrives (outside this flow) |
+| delivered, more than 14 days ago | Nothing: the return window has closed | None |
 
 The sample orders cover these cases: A-1043 is processing, A-1044 is in transit, and A-1042 was delivered 6 days ago. Dates are relative to today, so the return window behaves the same whenever you run the demo.
 
