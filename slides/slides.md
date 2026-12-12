@@ -485,7 +485,7 @@ routeAlias: v4-nodes
 <tbody>
 <tr><td>processing</td><td>cancel, refund now</td></tr>
 <tr><td>in transit</td><td>nothing yet</td></tr>
-<tr><td>delivered ≤ 30 days</td><td>return</td></tr>
+<tr><td>delivered ≤ 14 days</td><td>return</td></tr>
 <tr><td>older</td><td>window closed</td></tr>
 </tbody>
 </table>
@@ -502,7 +502,7 @@ def check_order(ctx: Context, node_input: Ticket):
     order = ORDERS.get(node_input.order_id)
     if order["status"] == "processing":
         change = {"action": "cancel", ...}
-    elif delivered_within_30_days(order):
+    elif delivered_within_14_days(order):
         change = {"action": "return", ...}
     else:
         return Event(route="NOT_POSSIBLE", output="...")
@@ -515,7 +515,7 @@ def check_order(ctx: Context, node_input: Ticket):
 </div>
 
 <!--
-The code steps live in nodes.py as ordinary functions. route_ticket receives the classifier's output; because of the type hint it arrives as a Ticket, the pydantic model classify returns through output_schema. It returns an Event whose route picks the edge and whose output becomes the next node's node_input. check_order is the shop's policy, in code, by order status: a processing order can be cancelled with an immediate refund; an order in transit can't be changed yet; a delivered order can be returned within 30 days; after that the window is closed. The amount and the action are decided here, not by the LLM, and saved in ctx.state for the nodes after the customer's confirmation. Sample orders: A-1043 is processing, A-1044 is in transit, A-1042 was delivered 6 days ago. Note: agents inside a workflow run single-turn and see only their node_input, which is why route_ticket passes the customer's own text on to the helpdesk.
+The code steps live in nodes.py as ordinary functions. route_ticket receives the classifier's output; because of the type hint it arrives as a Ticket, the pydantic model classify returns through output_schema. It returns an Event whose route picks the edge and whose output becomes the next node's node_input. check_order is the shop's policy, in code, by order status: a processing order can be cancelled with an immediate refund; an order in transit can't be changed yet; a delivered order can be returned within 14 days; after that the window is closed. The amount and the action are decided here, not by the LLM, and saved in ctx.state for the nodes after the customer's confirmation. Sample orders: A-1043 is processing, A-1044 is in transit, A-1042 was delivered 6 days ago. Note: agents inside a workflow run single-turn and see only their node_input, which is why route_ticket passes the customer's own text on to the helpdesk.
 -->
 
 ---
