@@ -413,60 +413,59 @@ routeAlias: v4-why
 
 <div class="twoeq">
 <div class="card">
-<p class="tag">v3 · LLM-driven</p>
-<h3>The model decides what happens next</h3>
-<p class="cbody">Fine for questions. But nothing guarantees the shop's rules are checked and the customer agrees before an order is changed.</p>
+<p class="tag">LLMs keep</p>
+<h3>Working out what the customer wants</h3>
+<p class="cbody">The v3 team stays the root: the coordinator routes, billing picks a tool and writes the reply.</p>
 </div>
 <div class="card accent-card">
-<p class="tag tadk">v4 · code-driven</p>
-<h3>A Workflow fixes the steps</h3>
-<p class="cbody">Code applies the policy by order status, the customer confirms, and LLMs only classify and write. Refunds follow from a cancel or a return. Everything else goes to the v3 team, now one node of the graph.</p>
+<p class="tag tadk">Code takes</p>
+<h3>Changing the order</h3>
+<p class="cbody">billing gets one new tool, <code>change_order</code>, which is a Workflow: code applies the policy, the customer confirms, then the order is cancelled or a return starts.</p>
 </div>
 </div>
 
-<p class="lede">Same app, same Runner: a <code>Workflow</code> goes wherever an agent goes.</p>
+<p class="lede">Refunds are never asked for directly: they follow from a cancel (now) or a return (once the item is back).</p>
 
 <!--
-Section 3, part 2. v3 let the LLM decide everything. That's right for open-ended questions, but cancelling an order or starting a return changes real orders and moves money: those steps must always run in the same order and follow the shop's rules. So v4 puts a triage Workflow in front. Customers never ask for a refund directly: it follows from a cancellation (immediately) or a return (once the item is back). Any other message goes to the v3 helpdesk coordinator, unchanged, as a single node of the graph. A Workflow is assigned to root_agent like any agent, so adk web, adk run and the App don't change.
+Section 3, part 2. Cancelling an order or starting a return changes real orders and moves money, so those steps must always run in the same order and follow the shop's rules. v4 keeps the v3 team exactly as it was and gives billing one new tool, change_order, which is a Workflow. The LLMs still decide what the customer wants: coordinator, then billing, then which tool. Inside the workflow, code decides what's allowed and the customer confirms. Customers never ask for a refund directly: it follows from a cancellation, immediately, or from a return, once the item reaches the warehouse.
 -->
 
 ---
 routeAlias: v4-graph
 ---
 
-# The graph: eight lines of edges
+# A workflow as a tool: four lines of edges
 
 <div class="graph">
-<div class="grow"><span class="node code">screen</span><span class="arr"></span><span class="node llm">classify</span><span class="arr"></span><span class="node code">route_ticket</span></div>
-<div class="grow"><span class="glabel">ORDER_CHANGE</span><span class="node code">check_order</span><span class="arr"></span><span class="node human">confirm</span><span class="arr"></span><span class="node code">apply_change</span><span class="arr"></span><span class="node llm">draft_reply</span><span class="arr"></span><span class="node code">send_reply</span></div>
-<div class="grow"><span class="glabel">OTHER</span><span class="node llm">helpdesk (the v3 team)</span></div>
-<p class="legend"><span class="k-llm">■ LLM</span> <span class="k-code">■ code</span> <span class="k-human">■ customer</span> · BLOCKED, NOT_POSSIBLE and KEPT go straight to send_reply</p>
+<div class="grow"><span class="node llm">helpdesk</span><span class="arr"></span><span class="node llm">billing</span><span class="arr"></span><span class="node code">change_order(order_id, action)</span></div>
+<div class="grow"><span class="glabel">POSSIBLE</span><span class="node code">check_order</span><span class="arr"></span><span class="node human">confirm</span><span class="arr"></span><span class="node code">apply_change</span><span class="arr"></span><span class="node code">report</span><span class="arr"></span><span class="node llm">billing writes the reply</span></div>
+<div class="grow"><span class="glabel">NOT_POSSIBLE</span><span class="node code">check_order</span><span class="arr"></span><span class="node code">report</span></div>
+<p class="legend"><span class="k-llm">■ LLM</span> <span class="k-code">■ code</span> <span class="k-human">■ customer</span></p>
 </div>
 
 <div class="code-sm">
 
-```python {*|4|5|6|7|8|9|10|11}
-root_agent = Workflow(
-    name="triage",
+```python {*|3|4-9|11}
+change_order = Workflow(
+    name="change_order",
+    input_schema=OrderChange,  # order_id, action: cancel | return
     edges=[
-        ("START", screen),
-        (screen, {"OK": classify, "BLOCKED": send_reply}),
-        (classify, route_ticket),
-        (route_ticket, {"ORDER_CHANGE": check_order, "OTHER": helpdesk}),
-        (check_order, {"POSSIBLE": confirm, "NOT_POSSIBLE": send_reply}),
+        ("START", check_order),
+        (check_order, {"POSSIBLE": confirm, "NOT_POSSIBLE": report}),
         (confirm, apply_change),
-        (apply_change, {"DONE": draft_reply, "KEPT": send_reply}),
-        (draft_reply, send_reply),
+        (apply_change, report),
     ],
 )
+
+billing = Agent(..., tools=[lookup_order, change_order])
 ```
 
 </div>
 
-<p class="src">v4/helpdesk/agent.py</p>
+<p class="src">v4/helpdesk/change_order.py and specialists.py</p>
 
 <!--
-This is the whole control flow of v4, in agent.py. Each tuple is an edge, read left to right; a dict maps a route to the next node. Click through it line by line. screen is code: v2's card-number guardrail, now a graph step. classify is an LLM agent with output_schema=Ticket: cancel, return or other. route_ticket is code and sends cancels and returns down the workflow, everything else to the v3 helpdesk. check_order applies the shop's policy by order status (next slide). confirm pauses and asks the customer. apply_change calls cancel_order or create_return only on an explicit yes. Then draft_reply, an LLM, writes the reply about what has already happened, and send_reply is the single exit.
+This is the whole control flow of v4. change_order is a Workflow in change_order.py, and billing lists it in its tools next to lookup_order. ADK wraps a Workflow in tools as a NodeTool: its input_schema, OrderChange with order_id and action, becomes the tool's arguments, which billing's model fills in. The last node's output, report, is the tool result, and billing writes the reply. Inside: check_order applies the shop's policy by order status (next slide). If it's possible, confirm asks the customer, apply_change calls cancel_order or create_return only on an explicit yes, and report returns the outcome. If not, check_order goes straight to report with the reason. Card numbers are still refused by the coordinator's before_model_callback, as in v3.
 -->
 
 ---
@@ -478,7 +477,7 @@ routeAlias: v4-nodes
 <div class="two">
 <div class="col">
 <p class="pt">A node returns an <b>Event</b>: <code>route</code> picks the next edge, <code>output</code> is the next node's input</p>
-<p class="pt">A <b>type hint</b> converts the input: <code>node_input: Ticket</code></p>
+<p class="pt">A <b>type hint</b> converts the input: <code>node_input: OrderChange</code></p>
 <p class="pt">Data needed later goes in <b>ctx.state</b></p>
 <table class="tbl policy">
 <thead><tr><th>Order status</th><th>Possible</th></tr></thead>
@@ -492,30 +491,25 @@ routeAlias: v4-nodes
 </div>
 <div class="col code-sm">
 
-```python {*|1-4|6-13|14-15}
-def route_ticket(ctx: Context, node_input: Ticket):
-    if node_input.category in ("cancel", "return"):
-        return Event(route="ORDER_CHANGE", output=node_input)
-    return Event(route="OTHER", output=_customer_message(ctx))
-
-def check_order(ctx: Context, node_input: Ticket):
+```python {*|1|3-8|9-10}
+def check_order(ctx: Context, node_input: OrderChange):
     order = ORDERS.get(node_input.order_id)
     if order["status"] == "processing":
         change = {"action": "cancel", ...}
     elif delivered_within_14_days(order):
         change = {"action": "return", ...}
     else:
-        return Event(route="NOT_POSSIBLE", output="...")
+        return _not_possible("Order ... is on its way ...")
     ctx.state["order_change"] = change  # for later nodes
     return Event(route="POSSIBLE", output=change)
 ```
 
-<p class="src">simplified from v4/helpdesk/nodes.py</p>
+<p class="src">simplified from v4/helpdesk/change_order.py</p>
 </div>
 </div>
 
 <!--
-The code steps live in nodes.py as ordinary functions. route_ticket receives the classifier's output; because of the type hint it arrives as a Ticket, the pydantic model classify returns through output_schema. It returns an Event whose route picks the edge and whose output becomes the next node's node_input. check_order is the shop's policy, in code, by order status: a processing order can be cancelled with an immediate refund; an order in transit can't be changed yet; a delivered order can be returned within 14 days; after that the window is closed. The amount and the action are decided here, not by the LLM, and saved in ctx.state for the nodes after the customer's confirmation. Sample orders: A-1043 is processing, A-1044 is in transit, A-1042 was delivered 6 days ago. Note: agents inside a workflow run single-turn and see only their node_input, which is why route_ticket passes the customer's own text on to the helpdesk.
+The code steps live in change_order.py as ordinary functions. check_order receives the tool's arguments; because of the type hint they arrive as an OrderChange. It returns an Event whose route picks the edge and whose output becomes the next node's node_input. This is the shop's policy, in code, by order status: a processing order can be cancelled with an immediate refund; an order in transit can't be changed yet; a delivered order can be returned within 14 days; after that the window is closed. The action and the amount are decided here, not by the LLM, and saved in ctx.state for the nodes after the customer's confirmation. If billing asks to cancel a delivered order, check_order turns it into a return and says so. Sample orders: A-1043 is processing, A-1044 is in transit, A-1042 was delivered 6 days ago.
 -->
 
 ---
@@ -537,21 +531,22 @@ def confirm(ctx: Context, node_input: dict):
     yield RequestInput(message=question, payload=node_input)
 ```
 
-<p class="src">simplified from v4/helpdesk/nodes.py</p>
+<p class="src">simplified from v4/helpdesk/change_order.py</p>
 </div>
 <div class="col code-sm">
 
-```text {*|1-2|4-6|8-11}
+```text {*|1-2|3-4|6-7|9-12}
+Event 3 · node=billing
+  tool call  change_order({"order_id": "A-1043", ...})
 Event 5 · node=confirm
   PAUSED  waiting for the customer to confirm
 
   HELPDESK: Order A-1043 (120.00 EUR) hasn't ...
   USER: yes
-  (resumes the paused workflow, same session)
 
-Event 6 · node=apply_change
-  route        DONE
-Event 7 · node=draft_reply
+Event 7 · node=report
+  output  {"outcome": "done", "refund_eur": 120.0, ...}
+Event 9 · node=billing
   text  Done: order A-1043 is cancelled, ...
 ```
 
@@ -562,36 +557,36 @@ Event 7 · node=draft_reply
 <p class="lede">The customer can only confirm or decline: code already applied the policy and fixed the amount.</p>
 
 <!--
-confirm is a generator. It echoes what will happen, a cancellation with an immediate refund or a return with a label and a refund once the item is back, and yields RequestInput. The workflow pauses and the request is stored in the session. The customer's answer resumes the same session and becomes this node's output, so apply_change receives "yes" or "no" and calls cancel_order or create_return only on an explicit yes. Only then does draft_reply, the LLM, write the reply: it describes something that has already happened.
+confirm is a generator. It echoes what will happen, a cancellation with an immediate refund or a return with a label and a refund once the item is back, and yields RequestInput. The workflow pauses and the request is stored in the session, even though the workflow is running inside billing's tool call. The customer's answer resumes the same session and becomes this node's output, so apply_change receives "yes" or "no" and acts only on an explicit yes. On resume, ADK re-runs billing's tool call and the workflow picks up after confirm. report's output goes back to billing as the tool result, and billing writes the reply.
 
 Key point: who answers the pause? ADK doesn't decide. Whoever sends the matching FunctionResponse to the adk_request_input call resumes the session. Here that's fine, because code already applied the policy and fixed the amount, so the customer can only confirm or decline something that's allowed anyway. If a staff member had to approve instead, the pause would need routing to a back-office tool: notify staff, let them answer in their own app with its own login, and resume the customer's session from there.
 
-The pause is durable: progress lives in the session's events, so with a database session service the answer can come much later. Gotcha: the pause is implemented as an exception, so don't catch BaseException in a node.
+The pause is durable: progress lives in the session's events. Gotcha: the pause is implemented as an exception, so don't catch BaseException in a node.
 -->
 
 ---
 routeAlias: v4-routes
 ---
 
-# One workflow, five routes
+# One team, five outcomes
 
 <table class="tbl">
 <thead>
-<tr><th style="width:34%">Customer message</th><th style="width:20%">Route</th><th style="width:46%">What runs</th></tr>
+<tr><th style="width:32%">Customer message</th><th style="width:68%">What runs</th></tr>
 </thead>
 <tbody>
-<tr><td>Please cancel A-1043</td><td>POSSIBLE, DONE</td><td>Processing: the customer confirms, order cancelled, refund issued</td></tr>
-<tr><td>I want to return A-1042</td><td>POSSIBLE, DONE</td><td>Delivered 6 days ago: the customer confirms, return label, refund once it's back</td></tr>
-<tr><td>Can I still cancel A-1044?</td><td>NOT_POSSIBLE</td><td>In transit: the customer is never asked, no LLM reply</td></tr>
-<tr><td>Where is my order A-1044?</td><td>OTHER</td><td>The v3 team: helpdesk transfers to billing</td></tr>
-<tr><td>… my card 4111 …</td><td>BLOCKED</td><td>No model is called at all</td></tr>
+<tr><td>Please cancel A-1043</td><td>billing → change_order: processing, the customer confirms, cancelled, refund issued</td></tr>
+<tr><td>I want to return A-1042</td><td>billing → change_order: delivered 6 days ago, the customer confirms, return label, refund once it's back</td></tr>
+<tr><td>Can I still cancel A-1044?</td><td>billing → change_order: in transit, NOT_POSSIBLE, the customer is never asked and billing explains why</td></tr>
+<tr><td>Where is my order A-1044?</td><td>billing → lookup_order, as in v3</td></tr>
+<tr><td>… my card 4111 …</td><td>The coordinator's callback refuses it: no model is called at all</td></tr>
 </tbody>
 </table>
 
-<p class="lede">Every route is code you can test, and every step shows up as an Event.</p>
+<p class="lede">LLMs route, code acts: a wrong routing call can at worst ask the customer something, never skip the policy.</p>
 
 <!--
-These are the five example messages in v4's trace.py --offline. A cancellation for a processing order goes through every step, pauses for the customer, cancels the order and refunds it. A return for an order delivered 6 days ago does the same, but creates a return label; the refund comes later, once the warehouse gets the item. An order in transit can't be changed yet, so the policy in code answers directly: the customer is never asked and no LLM writes the reply. An order question goes to OTHER and the v3 team handles it exactly as before. A message with a card number is blocked by the first node, before any model sees it. Beyond this agent, workflows also do fan-out and fan-in with JoinNode, loops with a routed back-edge, retries with RetryConfig, and dynamic workflows written as Python (next slide).
+These are the five example messages in v4's trace.py --offline. A cancellation for a processing order: the coordinator transfers to billing, billing calls change_order, the customer confirms, the order is cancelled and refunded. A return for an order delivered 6 days ago does the same with a return label; the refund comes once the warehouse gets the item. An order in transit can't be changed yet, so change_order reports NOT_POSSIBLE: the customer is never asked, and billing explains why. An order question goes to billing's lookup_order, exactly as in v3. A card number is refused by the coordinator's before_model_callback before any model sees it. Two layers on purpose: LLMs route, code acts. Beyond this agent, workflows also do fan-out and fan-in with JoinNode, loops with a routed back-edge, retries with RetryConfig, and dynamic workflows written as Python (next slide).
 -->
 
 ---
@@ -601,15 +596,15 @@ routeAlias: v4-pick
 # Pick per step, and mix
 
 <div class="cards3">
-<div class="card llm-card"><p class="tag tadk">LLM</p><h3>Judgment and language</h3><p class="cbody">classify, draft_reply, and the v3 team for open-ended questions</p></div>
-<div class="card"><p class="tag">Code</p><h3>Known order, hard rules</h3><p class="cbody">screen, route_ticket, check_order, apply_change, send_reply</p></div>
+<div class="card llm-card"><p class="tag tadk">LLM</p><h3>Judgment and language</h3><p class="cbody">The coordinator routes, billing picks the tool and writes the reply</p></div>
+<div class="card"><p class="tag">Code</p><h3>Known order, hard rules</h3><p class="cbody">check_order and apply_change, inside the change_order workflow</p></div>
 <div class="card human-card"><p class="tag tlg">Customer</p><h3>Risky or irreversible</h3><p class="cbody">confirm: an explicit yes before an order is changed</p></div>
 </div>
 
-<p class="lede">The spectrum from the start of the talk, inside one agent.</p>
+<p class="lede">The workflow is one tool among others: code-driven steps inside an LLM-driven team.</p>
 
 <!--
-The summary of section 3. Use an LLM where judgment or language is needed, code where the order is known or a rule must always hold, and a person, here the customer, where a step is risky or can't be undone. v4 has all three, and the open-ended part is still the LLM-driven v3 team. Tie back to the agentic-to-deterministic spectrum: real systems mix both, step by step. And back to intro slide C: use a workflow instead of more agents when you already know the order of the steps.
+The summary of section 3. Use an LLM where judgment or language is needed, code where the order is known or a rule must always hold, and a person, here the customer, where a step is risky or can't be undone. In v4, routing and the reply are LLM work, check_order and apply_change are code, and confirm is the customer. Tie back to the agentic-to-deterministic spectrum: real systems mix both, step by step. And back to intro slide C: use a workflow instead of more agents when you already know the order of the steps.
 -->
 ---
 routeAlias: dynamic
@@ -679,7 +674,7 @@ Recap the whole core-concepts section with one diagram. The Runner executes a ro
 routeAlias: versions
 ---
 
-# The same `agent.py`, from v1 to v4
+# The same agent, from v1 to v4
 
 <div class="code-lg">
 
@@ -734,30 +729,30 @@ root_agent = Agent(
 
 app = App(name="helpdesk", root_agent=root_agent, plugins=[ToolAuditPlugin()])
 ```
-```python {2-14}
-# v4: a workflow in front; the v3 team is one node
-root_agent = Workflow(
-    name="triage",
-    edges=[
-        ("START", screen),
-        (screen, {"OK": classify, "BLOCKED": send_reply}),
-        (classify, route_ticket),
-        (route_ticket, {"ORDER_CHANGE": check_order, "OTHER": helpdesk}),
-        (check_order, {"POSSIBLE": confirm, "NOT_POSSIBLE": send_reply}),
-        (confirm, apply_change),
-        (apply_change, {"DONE": draft_reply, "KEPT": send_reply}),
-        (draft_reply, send_reply),
-    ],
+```python {2-5,7-17}
+# v4: billing gets a workflow as a tool
+billing = Agent(
+    ...,
+    tools=[lookup_order, change_order],
 )
 
-app = App(name="helpdesk", root_agent=root_agent, plugins=[ToolAuditPlugin()])
+change_order = Workflow(
+    name="change_order",
+    input_schema=OrderChange,
+    edges=[
+        ("START", check_order),
+        (check_order, {"POSSIBLE": confirm, "NOT_POSSIBLE": report}),
+        (confirm, apply_change),
+        (apply_change, report),
+    ],
+)
 ```
 ````
 
 </div>
 
 <!--
-Recap of how far the agent has come, one click per version. v1: one instruction, one tool. v2: the help-article MCP toolset joins lookup_order in the same tools list, the card-number guardrail is a before_model_callback, and the tool-audit plugin is registered once on the App. v3: the coordinator has no tools of its own; billing and tech specialists do the work as sub_agents. v4: the coordinator is now one node, behind a triage Workflow where code decides the steps. These are trimmed copies of v1/ to v4/helpdesk/agent.py in the repo (docstrings and imports left out): update them here if the code changes.
+Recap of how far the agent has come, one click per version. v1: one instruction, one tool. v2: the help-article MCP toolset joins lookup_order in the same tools list, the card-number guardrail is a before_model_callback, and the tool-audit plugin is registered once on the App. v3: the coordinator has no tools of its own; billing and tech specialists do the work as sub_agents. v4: the team stays the same, and billing gets change_order, a Workflow used as a tool, from change_order.py. These are trimmed copies of v1/ to v4/helpdesk/agent.py in the repo (docstrings and imports left out): update them here if the code changes.
 -->
 
 ---
