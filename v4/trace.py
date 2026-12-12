@@ -1,12 +1,12 @@
-"""Send messages to the v4 helpdesk workflow and print every Event.
+"""Send messages to the v4 helpdesk and print every Event.
 
     python trace.py                        # four example messages, Gemini
     python trace.py --offline              # scripted models, no API key
     python trace.py --offline --confirm no # answer every confirmation without a prompt
     python trace.py "Please cancel order A-1043"
 
-When a cancellation or return pauses for confirmation, the script shows you the question
-as the customer, then resumes the same session with your answer.
+When billing's change_order workflow pauses for confirmation, the script shows you the
+question as the customer, then resumes the same session with your answer.
 Lines starting with [tool_audit] come from the plugin.
 """
 
@@ -35,13 +35,13 @@ EXAMPLES = [
     "Cancel A-1043 and refund it to my card 4111 1111 1111 1111.",
 ]
 
-BILLING_WORDS = {"order", "charge", "refund", "payment", "invoice"}
+BILLING_WORDS = {"order", "charge", "refund", "payment", "invoice", "cancel", "return"}
 
 
 class ScriptedLlm(BaseLlm):
     """A fake model for running without an API key; `role` is the agent it plays.
 
-    Only the model is fake: the workflow, routing, pause and resume, transfers,
+    Only the model is fake: the change_order workflow, its routes, pause and resume, transfers,
     MCP server, callbacks, plugin, Events and state are all real.
     """
 
@@ -58,28 +58,14 @@ class ScriptedLlm(BaseLlm):
                 return
         message = _first_text(llm_request)
         order = re.search(r"[A-Z]-\d{4}", message)
-        if self.role == "classify":
-            words = message.lower()
-            category = ("cancel" if "cancel" in words
-                        else "return" if "return" in words else "other")
-            yield _text(json.dumps({"category": category,
-                                    "order_id": order.group() if order else None}))
-            return
-        if self.role == "draft_reply":
-            result = json.loads(re.search(r"\{.*\}", message).group())
-            if result["action"] == "cancelled":
-                text = (f"Done: order {result['order_id']} is cancelled, and "
-                        f"{result['refund_eur']:.2f} EUR is on its way back to you.")
-            else:
-                text = (f"Your return {result['return_id']} is open. Print your label at "
-                        f"{result['label_url']}; we'll refund {result['refund_eur']:.2f} EUR "
-                        "once the item reaches our warehouse.")
-            yield _text(text)
-            return
+        words = set(re.findall(r"[a-z]+", message.lower()))
         if self.role == "helpdesk":
-            words = set(re.findall(r"[a-z]+", message.lower()))
             target = "billing" if words & BILLING_WORDS else "tech"
             call = types.FunctionCall(name="transfer_to_agent", args={"agent_name": target})
+        elif self.role == "billing" and words & {"cancel", "return"}:
+            call = types.FunctionCall(name="change_order", args={
+                "order_id": order.group() if order else "",
+                "action": "cancel" if "cancel" in words else "return"})
         elif self.role == "billing":
             call = types.FunctionCall(name="lookup_order",
                                       args={"order_id": order.group() if order else ""})
@@ -103,6 +89,17 @@ def _reply_to_tool(part: types.Part) -> str | None:
             return f"Order {result['order_id']} was delivered on {result['delivered_on']}."
         return (f"Order {result['order_id']} is {result['status']} and "
                 f"should arrive on {result['eta']}.")
+    if name == "change_order":
+        if result["outcome"] == "not_possible":
+            return f"Sorry, I can't do that: {result['reason']}"
+        if result["outcome"] == "kept":
+            return f"No problem, order {result['order_id']} stays as it is."
+        if result["action"] == "cancelled":
+            return (f"Done: order {result['order_id']} is cancelled, and "
+                    f"{result['refund_eur']:.2f} EUR is on its way back to you.")
+        return (f"Your return {result['return_id']} is open. Print your label at "
+                f"{result['label_url']}; we'll refund {result['refund_eur']:.2f} EUR "
+                "once the item reaches our warehouse.")
     if name == "search_help_articles":
         match = re.search(r'\\"body\\": \\"(.*?)\\"', json.dumps(result))
         return match.group(1) if match else "I couldn't find a help article for that."
@@ -113,14 +110,11 @@ def _text(text: str) -> LlmResponse:
     return LlmResponse(content=types.Content(role="model", parts=[types.Part(text=text)]))
 
 
-def use_scripted_models(node) -> None:
-    """Give every LLM agent in the workflow (and its sub-agents) a scripted model."""
-    children = list(node.graph.nodes) if getattr(node, "graph", None) else []
-    if isinstance(node, Agent):
-        node.model = ScriptedLlm(model="scripted", role=node.name)
-        children += list(node.sub_agents)
-    for child in children:
-        use_scripted_models(child)
+def use_scripted_models(agent: Agent) -> None:
+    """Give the agent and all its sub-agents a scripted model."""
+    agent.model = ScriptedLlm(model="scripted", role=agent.name)
+    for sub_agent in agent.sub_agents:
+        use_scripted_models(sub_agent)
 
 
 def describe(event) -> str:
