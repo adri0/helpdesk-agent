@@ -14,8 +14,9 @@ The agents, the `change_order` workflow and the policy are the same as in v4.
 ```
 v5/
 ├── helpdesk/
-│   ├── agent.py                  # App with ToolAuditPlugin and SaveToMemoryPlugin (new)
-│   ├── specialists.py            # LANGUAGE in the instructions, remember_language and load_memory (new)
+│   ├── agent.py                  # the coordinator (now with remember_language) and the App with SaveToMemoryPlugin (new)
+│   ├── specialists.py            # billing (now with load_memory) and tech, LANGUAGE in their instructions (new)
+│   ├── config.py                 # MODEL
 │   ├── plugins.py                # SaveToMemoryPlugin and the temp: counter (new)
 │   ├── tools.py                  # remember_language (new)
 │   ├── change_order.py           # the v4 workflow, unchanged

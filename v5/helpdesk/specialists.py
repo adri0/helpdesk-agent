@@ -1,4 +1,4 @@
-"""The LLM agents of the helpdesk: the coordinator and its specialists.
+"""The helpdesk's specialists, billing and tech.
 
 Each one is built by a function, because an agent can have only one parent.
 """
@@ -7,10 +7,9 @@ from google.adk import Agent
 from google.adk.tools import load_memory
 
 from helpdesk.change_order import change_order
+from helpdesk.config import MODEL
 from helpdesk.guardrails import block_card_numbers
-from helpdesk.tools import help_articles, lookup_order, remember_language
-
-MODEL = "gemini-3.5-flash-lite"
+from helpdesk.tools import help_articles, lookup_order
 
 # v5: {user:language?} is filled in from state before every model call. The
 # "?" makes it optional: it's empty until the customer's language is known.
@@ -24,8 +23,6 @@ def make_billing() -> Agent:
     return Agent(
         name="billing",
         model=MODEL,
-        # The coordinator's model reads this description to decide where to
-        # send a message: it is a routing prompt.
         description=(
             "Orders, delivery status, charges and payments, and cancelling "
             "orders or returning items."
@@ -67,23 +64,4 @@ def make_tech() -> Agent:
         tools=[help_articles],
         before_model_callback=block_card_numbers,
         output_key="last_reply",
-    )
-
-
-def make_helpdesk() -> Agent:
-    return Agent(
-        name="helpdesk",
-        model=MODEL,
-        # v3 left this empty, so the specialists saw a blank description for
-        # the agent they can transfer back to.
-        description="Front desk: routes each customer question to the right specialist.",
-        instruction=(
-            "You are the helpdesk of an online shop. Don't answer questions "
-            "yourself: transfer each one to the specialist that fits it best. "
-            "Before you transfer, if the customer asks to be answered in a "
-            "particular language, call remember_language with it."
-        ),
-        tools=[remember_language],  # v5
-        sub_agents=[make_billing(), make_tech()],
-        before_model_callback=block_card_numbers,
     )
