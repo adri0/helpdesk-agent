@@ -79,7 +79,11 @@ def cancel_order(order_id: str) -> dict:
     order = ORDERS[order_id]
     order["status"] = "cancelled"
     refund = issue_refund(order_id, order["total_eur"])
-    return {"action": "cancelled", "order_id": order_id, "refund_eur": refund["amount_eur"]}
+    return {
+        "action": "cancelled",
+        "order_id": order_id,
+        "refund_eur": refund["amount_eur"],
+    }
 
 
 def create_return(order_id: str) -> dict:

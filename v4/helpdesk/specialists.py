@@ -6,18 +6,15 @@ Each one is built by a function, because an agent can have only one parent.
 from google.adk import Agent
 
 from helpdesk.change_order import change_order
+from helpdesk.config import MODEL
 from helpdesk.guardrails import block_card_numbers
 from helpdesk.tools import help_articles, lookup_order
-
-MODEL = "gemini-3.5-flash-lite"
 
 
 def make_billing() -> Agent:
     return Agent(
         name="billing",
         model=MODEL,
-        # The coordinator's model reads this description to decide where to
-        # send a message: it is a routing prompt.
         description=(
             "Orders, delivery status, charges and payments, and cancelling "
             "orders or returning items."
@@ -56,20 +53,4 @@ def make_tech() -> Agent:
         tools=[help_articles],
         before_model_callback=block_card_numbers,
         output_key="last_reply",
-    )
-
-
-def make_helpdesk() -> Agent:
-    return Agent(
-        name="helpdesk",
-        model=MODEL,
-        # v3 left this empty, so the specialists saw a blank description for
-        # the agent they can transfer back to.
-        description="Front desk: routes each customer question to the right specialist.",
-        instruction=(
-            "You are the helpdesk of an online shop. Don't answer questions "
-            "yourself: transfer each one to the specialist that fits it best."
-        ),
-        sub_agents=[make_billing(), make_tech()],
-        before_model_callback=block_card_numbers,
     )
