@@ -8,7 +8,7 @@ from google.adk.tools.mcp_tool import McpToolset, StdioConnectionParams
 from mcp import StdioServerParameters
 
 # A stand-in for the shop's order database. Dates are relative to today, so
-# the 30-day return window behaves the same whenever the demo runs.
+# the 14-day return window behaves the same whenever the demo runs.
 _TODAY = date.today()
 
 ORDERS = {
@@ -32,7 +32,7 @@ ORDERS = {
     },
 }
 
-RETURN_WINDOW_DAYS = 30
+RETURN_WINDOW_DAYS = 14
 
 
 def lookup_order(order_id: str) -> dict:

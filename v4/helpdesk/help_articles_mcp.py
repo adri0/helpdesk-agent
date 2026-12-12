@@ -16,7 +16,7 @@ ARTICLES = [
     },
     {
         "title": "Returns and refunds",
-        "body": "Items can be returned within 30 days. Refunds reach your "
+        "body": "Items can be returned within 14 days of delivery. Refunds reach your "
         "original payment method 5 to 7 days after we receive the item.",
     },
     {
