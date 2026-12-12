@@ -8,5 +8,6 @@ A support-ticket helpdesk agent built with [Google ADK](https://adk.dev) 2.x, on
 | [v2](v2/) | Help articles over MCP, a card-number guardrail, a tool-audit plugin | Giving the agent capabilities: tools, MCP, callbacks, plugins |
 | [v3](v3/) | A `helpdesk` coordinator with `billing` and `tech` specialists, wired as sub_agents or as AgentTools | Composing agents with an LLM: transfer vs AgentTool |
 | [v4](v4/) | `billing` gets a `change_order` Workflow as a tool: customers cancel orders or start returns, code applies the policy by order status, and the customer confirms before anything changes | Composing agents with code: Workflow as a tool, routes, state, human in the loop |
+| [v5](v5/) | Remembers returning customers: their language in `user:` state, past tickets in Memory (`load_memory`), a per-run `temp:` counter | State and memory: state prefixes, Memory, plugins |
 
-Later versions (memory, production) will be added as the talk develops.
+Later versions (production) will be added as the talk develops.
