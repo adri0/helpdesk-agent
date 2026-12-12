@@ -28,7 +28,7 @@ root_agent = Agent(
         "particular language, call remember_language with it. "
         # "Don't answer yourself" left helpdesk no way to end a conversation:
         # when a specialist sent a question back, it transferred it again,
-        # and helpdesk and tech passed it back and forth (session 8779e05c).
+        # and helpdesk and tech passed it back and forth.
         # This gives it a way to finish when no specialist can help.
         "If no specialist fits the question, or a specialist has sent it "
         "back to you, don't transfer it again: answer briefly yourself, "

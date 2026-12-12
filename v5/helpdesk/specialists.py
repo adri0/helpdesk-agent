@@ -40,6 +40,9 @@ def make_billing() -> Agent:
             "earlier conversation, call load_memory with the order number to "
             "see their past tickets."
         ) + LANGUAGE,
+        # Part of the same fix: the specialist always ends the run with an
+        # answer instead of transferring the question back to helpdesk.
+        disallow_transfer_to_parent=True,
         # v4: a Workflow in tools becomes a tool that runs the whole graph.
         # v5: load_memory searches the customer's past sessions.
         tools=[lookup_order, change_order, load_memory],
@@ -62,14 +65,13 @@ def make_tech() -> Agent:
             "two friendly sentences. "
             # Without this fallback, tech had nothing to say when no article
             # matched, so it handed the question back to helpdesk, which sent
-            # it straight back to tech: a loop that only ended when Gemini
-            # hit its rate limit (session 8779e05c, "How to check the
-            # product catalog?").
+            # it straight back to tech: a loop that only ended when Gemini hit
+            # its rate limit ("How to check the product catalog?").
             "If no article covers the question, say that you don't have an "
             "article about it and suggest contacting our support team."
         ) + LANGUAGE,
-        # Part of the same fix: tech always ends the run with an answer
-        # instead of transferring the question back to helpdesk.
+        # Part of the same fix: the specialist always ends the run with an
+        # answer instead of transferring the question back to helpdesk.
         disallow_transfer_to_parent=True,
         tools=[help_articles],
         before_model_callback=block_card_numbers,
