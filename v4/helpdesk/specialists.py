@@ -70,14 +70,17 @@ def make_helpdesk() -> Agent:
     )
 
 
-# --- v4: the LLM steps of the refund workflow -------------------------------
+# --- v4: the LLM steps of the cancel-and-return workflow -------------------
 
 
 class Ticket(BaseModel):
     """What the classifier extracts from a customer message."""
 
-    category: Literal["refund", "other"] = Field(
-        description="refund if the customer asks for their money back, else other"
+    category: Literal["cancel", "return", "other"] = Field(
+        description=(
+            "cancel if the customer wants to cancel an order, return if they "
+            "want to send an item back, else other"
+        )
     )
     order_id: str | None = Field(
         default=None, description='The order number, like "A-1042", if given'
@@ -91,24 +94,27 @@ def make_classifier() -> Agent:
         name="classify",
         model=MODEL,
         instruction=(
-            "Classify the customer's message. Use category refund only if they "
-            "ask for their money back. Extract the order number if there is one."
+            "Classify the customer's message: do they want to cancel an order, "
+            "return an item, or something else? Extract the order number if "
+            "there is one."
         ),
         output_schema=Ticket,
         output_key="ticket",
     )
 
 
-def make_refund_writer() -> Agent:
-    # Language step: the LLM writes the reply; code has already decided
-    # whether a refund is allowed, how much it is, and issued it.
+def make_reply_writer() -> Agent:
+    # Language step: the LLM writes the reply; code has already decided what
+    # was allowed and carried it out.
     return Agent(
         name="draft_reply",
         model=MODEL,
         instruction=(
-            "You get a refund that has just been issued for a customer's order. "
-            "Write a short, friendly reply telling them the refund is on its "
-            "way, with the order number and the amount. Two sentences at most."
+            "You get the result of a cancellation or a return that was just "
+            "processed for a customer's order. Write a short, friendly reply "
+            "that confirms it. For a cancellation, say the refund is on its way. "
+            "For a return, include the label link and say the refund follows "
+            "once the item reaches the warehouse. Three sentences at most."
         ),
         output_key="draft_reply",
     )

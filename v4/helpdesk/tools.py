@@ -1,26 +1,38 @@
 """Tools the helpdesk agent can call."""
 
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 
 from google.adk.tools.mcp_tool import McpToolset, StdioConnectionParams
 from mcp import StdioServerParameters
 
-# A stand-in for the shop's order database.
+# A stand-in for the shop's order database. Dates are relative to today, so
+# the 30-day return window behaves the same whenever the demo runs.
+_TODAY = date.today()
+
 ORDERS = {
     "A-1042": {
-        "status": "shipped",
+        "status": "delivered",
         "carrier": "DHL",
-        "eta": "Dec 12",
+        "delivered_on": (_TODAY - timedelta(days=6)).isoformat(),
         "total_eur": 59.90,
     },
     "A-1043": {
         "status": "processing",
         "carrier": None,
-        "eta": "Dec 15",
+        "eta": (_TODAY + timedelta(days=4)).isoformat(),
         "total_eur": 120.00,
     },
+    "A-1044": {
+        "status": "shipped",
+        "carrier": "UPS",
+        "eta": (_TODAY + timedelta(days=2)).isoformat(),
+        "total_eur": 35.50,
+    },
 }
+
+RETURN_WINDOW_DAYS = 30
 
 
 def lookup_order(order_id: str) -> dict:
@@ -51,11 +63,33 @@ help_articles = McpToolset(
 )
 
 
-# A stand-in for the payment provider: refunds issued so far.
+# Stand-ins for the payment provider and the warehouse system.
 REFUNDS: dict[str, float] = {}
+RETURNS: dict[str, dict] = {}
 
 
 def issue_refund(order_id: str, amount_eur: float) -> dict:
-    """Refund an order. Only the workflow calls this, after the customer confirms."""
+    """Refund an order. Never called by a model: only as part of a cancellation."""
     REFUNDS[order_id] = amount_eur
     return {"order_id": order_id, "amount_eur": amount_eur, "status": "refunded"}
+
+
+def cancel_order(order_id: str) -> dict:
+    """Cancel an order that hasn't shipped. The refund follows automatically."""
+    order = ORDERS[order_id]
+    order["status"] = "cancelled"
+    refund = issue_refund(order_id, order["total_eur"])
+    return {"action": "cancelled", "order_id": order_id, "refund_eur": refund["amount_eur"]}
+
+
+def create_return(order_id: str) -> dict:
+    """Open a return. The warehouse refunds the order when the item arrives."""
+    return_id = f"R-{order_id}"
+    RETURNS[return_id] = {"order_id": order_id, "status": "awaiting_item"}
+    return {
+        "action": "return_created",
+        "order_id": order_id,
+        "return_id": return_id,
+        "label_url": f"https://shop.example/returns/{return_id}/label.pdf",
+        "refund_eur": ORDERS[order_id]["total_eur"],
+    }
