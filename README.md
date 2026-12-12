@@ -10,3 +10,5 @@ A support-ticket helpdesk agent built with [Google ADK](https://adk.dev) 2.x, on
 | [v4](v4/) | `billing` gets a `change_order` Workflow as a tool: customers cancel orders or start returns, code applies the policy by order status, and the customer confirms before anything changes | Composing agents with code: Workflow as a tool, routes, state, human in the loop |
 
 Later versions (memory, production) will be added as the talk develops.
+
+The talk's slides are in [slides/](slides/), built with Slidev.
