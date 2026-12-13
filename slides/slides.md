@@ -98,22 +98,25 @@ This is the ReAct pattern, from the paper "ReAct: Synergizing Reasoning and Acti
 routeAlias: spectrum
 ---
 
-# From agentic to deterministic
+# Prioritising determinism
 
-<div class="spec">
+<p class="lede">If a step can be deterministic, it should be. Use an LLM only where judgment is needed.</p>
+
+<div class="cards4" style="margin-top:1rem">
+<div class="card"><h3>Predictability</h3><p class="cbody">The same input gives the same result, every time</p></div>
+<div class="card"><h3>Observability</h3><p class="cbody">Every step can be traced, logged and explained</p></div>
+<div class="card"><h3>Security</h3><p class="cbody">Rules can't be talked around by a prompt</p></div>
+<div class="card"><h3>Lower latency and cost</h3><p class="cbody">No model call, no tokens, no waiting</p></div>
+</div>
+<p class="small" style="margin-top:0.4rem !important">What standard code gives you, and an LLM doesn't</p>
+
+<div class="spec" style="margin-top:1.4rem">
 <div class="specbar"></div>
-<div class="speclabels"><p class="small">The model decides the next step</p><p class="small">Your code decides the next step</p></div>
-<div class="specgrid">
-<div class="card"><h3>One agent + tools</h3><p class="cbody">Open-ended chat, research, exploration</p></div>
-<div class="card"><h3>Coordinator + sub-agents</h3><p class="cbody">The model routes to specialists</p></div>
-<div class="card"><h3>Graph workflow</h3><p class="cbody">Fixed routes, LLM inside some nodes</p></div>
-<div class="card"><h3>Plain code</h3><p class="cbody">Deterministic steps, no model needed</p></div>
+<div class="speclabels"><p class="small">The model decides the next step: one agent + tools, coordinator + sub-agents</p><p class="small">Your code decides: graph workflow, plain code</p></div>
 </div>
-</div>
-<p class="lede">Most real systems mix both: a deterministic skeleton, with agentic steps where judgment is needed.</p>
 
 <!--
-This spectrum frames the rest of the talk. Left: maximum flexibility, minimum predictability. Right: the opposite. The interesting design question is never ‘agents or workflows?’ but ‘which steps need judgment?’ Classifying a free-text ticket needs judgment. Checking whether a refund exceeds 500 euros does not. ADK 2.0’s main change is that it now covers the whole spectrum natively.
+The design principle behind the rest of the talk: if a step can be deterministic, it should be. Standard code gives you four things an LLM can't: predictability, because the same input gives the same result; observability, because every step can be traced and explained; security, because a rule in code can't be talked around by a clever prompt; and lower latency and cost, because there's no model call. So use an LLM only for the steps that really need judgment, like understanding a free-text message, and put everything else in code. Checking whether an order can still be cancelled doesn't need a model. The bar at the bottom is the spectrum: on the left the model decides the next step, on the right your code does. Real systems mix both, step by step, and ADK 2.0 covers the whole range natively. We'll see exactly this in v4: the LLMs route, and a workflow in code applies the cancellation policy.
 -->
 
 ---
