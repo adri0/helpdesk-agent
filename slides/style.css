@@ -60,6 +60,10 @@
   display: flex; flex-direction: column; gap: 0.3rem;
 }
 .cbody { font-size: 0.8rem; line-height: 1.4; color: var(--muted); }
+.big4 { gap: 1.2rem; }
+.big4 .card { aspect-ratio: 1; padding: 1.2rem 1.2rem; gap: 0.7rem; }
+.big4 .card h3 { font-size: 1.35rem; }
+.big4 .cbody { font-size: 1.05rem; }
 .card .eyebrow { font-size: 0.7rem; color: var(--muted); }
 
 /* cover */

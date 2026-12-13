@@ -102,21 +102,15 @@ routeAlias: spectrum
 
 <p class="lede">If a step can be deterministic, it should be. Use an LLM only where judgment is needed.</p>
 
-<div class="cards4" style="margin-top:1rem">
+<div class="cards4 big4" style="margin-top:1.6rem">
 <div class="card"><h3>Predictability</h3><p class="cbody">The same input gives the same result, every time</p></div>
 <div class="card"><h3>Observability</h3><p class="cbody">Every step can be traced, logged and explained</p></div>
 <div class="card"><h3>Security</h3><p class="cbody">Rules can't be talked around by a prompt</p></div>
 <div class="card"><h3>Lower latency and cost</h3><p class="cbody">No model call, no tokens, no waiting</p></div>
 </div>
-<p class="small" style="margin-top:0.4rem !important">What standard code gives you, and an LLM doesn't</p>
-
-<div class="spec" style="margin-top:1.4rem">
-<div class="specbar"></div>
-<div class="speclabels"><p class="small">The model decides the next step: one agent + tools, coordinator + sub-agents</p><p class="small">Your code decides: graph workflow, plain code</p></div>
-</div>
 
 <!--
-The design principle behind the rest of the talk: if a step can be deterministic, it should be. Standard code gives you four things an LLM can't: predictability, because the same input gives the same result; observability, because every step can be traced and explained; security, because a rule in code can't be talked around by a clever prompt; and lower latency and cost, because there's no model call. So use an LLM only for the steps that really need judgment, like understanding a free-text message, and put everything else in code. Checking whether an order can still be cancelled doesn't need a model. The bar at the bottom is the spectrum: on the left the model decides the next step, on the right your code does. Real systems mix both, step by step, and ADK 2.0 covers the whole range natively. We'll see exactly this in v4: the LLMs route, and a workflow in code applies the cancellation policy.
+The design principle behind the rest of the talk: if a step can be deterministic, it should be. Standard code gives you four things an LLM can't: predictability, because the same input gives the same result; observability, because every step can be traced and explained; security, because a rule in code can't be talked around by a clever prompt; and lower latency and cost, because there's no model call. So use an LLM only for the steps that really need judgment, like understanding a free-text message, and put everything else in code. Checking whether an order can still be cancelled doesn't need a model. Real systems mix both, step by step, and ADK 2.0 covers the whole range natively. We'll see exactly this in v4: the LLMs route, and a workflow in code applies the cancellation policy.
 -->
 
 ---
