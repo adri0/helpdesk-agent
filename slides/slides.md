@@ -26,19 +26,27 @@ Welcome. This talk is for people who build with LLMs, from those who have shippe
 routeAlias: hook
 ---
 
-# An agent is a model, some tools and a loop. So why do we need a framework?
+# What is an agent?
 
-<div class="cards3">
-<div class="card rise" style="--i:0"><h3>State</h3><p class="cbody">What does the agent remember within a conversation, and across them?</p></div>
-<div class="card rise" style="--i:1"><h3>Control flow</h3><p class="cbody">Which steps does the model choose, and which must always happen?</p></div>
-<div class="card rise" style="--i:2"><h3>Coordination</h3><p class="cbody">How do several agents share work without stepping on each other?</p></div>
-<div class="card rise" style="--i:3"><h3>Evaluation</h3><p class="cbody">How do you test something that answers differently every run?</p></div>
-<div class="card rise" style="--i:4"><h3>Deployment</h3><p class="cbody">How does it pause, resume, scale and survive a restart?</p></div>
-<div class="card rise" style="--i:5"><h3>Observability</h3><p class="cbody">When it goes wrong, can you see which step went wrong?</p></div>
-</div>
+<p class="lede">Software that can decide and take action. Not necessarily an LLM, and not necessarily a chatbot.</p>
+
+<table class="tbl">
+<thead>
+<tr><th style="width:46%">An agent should be able to…</th><th style="width:54%">So it needs</th></tr>
+</thead>
+<tbody>
+<tr><td>Take action</td><td><b>Tools</b></td></tr>
+<tr><td>Remember things from past interactions</td><td><b>State</b> and memory</td></tr>
+<tr><td>Behave reliably</td><td><b>Determinism</b> where it matters: predictable, observable actions</td></tr>
+<tr><td>Be checked before it ships</td><td><b>Evaluation</b></td></tr>
+<tr><td>Run for real users</td><td><b>Deployment</b></td></tr>
+</tbody>
+</table>
+
+<p class="small" style="margin-top:0.8rem !important">A model, some tools and a loop is a demo. This list is why we need a framework.</p>
 
 <!--
-Start with the provocative claim: you can write an agent in 30 lines of plain Python. A while loop, a model call, a dict of tools. That works for a demo. The six problems on this slide are what show up in production, and they are what a framework is really for. Ask the room: who has written their own agent loop? Who has had to debug one in production?
+Start with a definition that isn't tied to today's hype. An agent is software that can decide and take action. Deciding means choosing the next step from what it observes rather than running a fixed script; acting means changing something outside itself. That idea is older than LLMs: a thermostat or a trading bot is an agent in this sense, and neither is a chatbot. In this talk, the deciding is done by an LLM. Then go down the list of what a useful agent must be able to do, and what each one needs. Taking action needs tools. Remembering past interactions needs state and memory. Reliability needs determinism where it matters: actions that are predictable and observable, so you can see which step went wrong. It has to be evaluated before it ships, and deployed so it can run for real users. Provocation for the room: you can write an agent in 30 lines of Python, a loop, a model call and a dict of tools. That's a demo. Everything on this list is what a framework is really for, and each row comes back as a section of this talk.
 -->
 
 ---
@@ -59,30 +67,6 @@ routeAlias: roadmap
 
 <!--
 Seven parts, after this short intro. We build one helpdesk agent step by step: first one agent, then tools and callbacks, then a team of agents and a workflow, then memory. Sections 1 and 3 are the core of the talk. Then a demo, a word on production, and three takeaways. Questions are welcome at any point, but I’ll keep a short Q&A at the end as well.
--->
-
----
-routeAlias: agent-def
----
-
-# An agent is software that can decide and take action
-
-<div class="twoeq">
-<div class="card">
-<h3>Decide</h3>
-<p class="cbody">It chooses its next step from what it observes, instead of following a fixed script</p>
-</div>
-<div class="card">
-<h3>Act</h3>
-<p class="cbody">It changes something outside itself: calls an API, updates a record, sends a reply</p>
-</div>
-</div>
-
-<p class="lede">Not necessarily an LLM, and not necessarily a chatbot: a thermostat or a trading bot fits too.</p>
-<p class="small" style="margin-top:0.8rem !important">In this talk, the deciding is done by an LLM.</p>
-
-<!--
-Start with a definition that isn't tied to today's hype. An agent is software that can decide and take action. Deciding means choosing the next step from what it observes rather than running a fixed script. Acting means changing something outside itself. That idea is much older than LLMs: a thermostat, a game AI, a trading bot are all agents in this sense, and none of them is a chatbot. What LLMs bring is a very general way of deciding, from natural language. That's the kind of agent this talk is about.
 -->
 
 ---
