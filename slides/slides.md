@@ -50,26 +50,6 @@ Start with a definition that isn't tied to today's hype. An agent is software th
 -->
 
 ---
-routeAlias: roadmap
----
-
-# Where we’re going
-
-<div class="road">
-<div class="rrow"><p class="rnum">01</p><p class="rtxt">Anatomy of an ADK agent</p><p class="rmin">8 min</p></div>
-<div class="rrow"><p class="rnum">02</p><p class="rtxt">Giving the agent capabilities: tools, MCP, callbacks</p><p class="rmin">4 min</p></div>
-<div class="rrow"><p class="rnum">03</p><p class="rtxt">Composing agents: with an LLM, and with code</p><p class="rmin">9 min</p></div>
-<div class="rrow"><p class="rnum">04</p><p class="rtxt">State and memory</p><p class="rmin">3 min</p></div>
-<div class="rrow"><p class="rnum">05</p><p class="rtxt">Demo: the agent running</p><p class="rmin">4 min</p></div>
-<div class="rrow"><p class="rnum">06</p><p class="rtxt">Going to production</p><p class="rmin">2 min</p></div>
-<div class="rrow"><p class="rnum">07</p><p class="rtxt">Takeaways and Q&amp;A</p><p class="rmin">1 min</p></div>
-</div>
-
-<!--
-Seven parts, after this short intro. We build one helpdesk agent step by step: first one agent, then tools and callbacks, then a team of agents and a workflow, then memory. Sections 1 and 3 are the core of the talk. Then a demo, a word on production, and three takeaways. Questions are welcome at any point, but I’ll keep a short Q&A at the end as well.
--->
-
----
 routeAlias: loop
 ---
 
@@ -111,6 +91,26 @@ routeAlias: spectrum
 
 <!--
 The design principle behind the rest of the talk: if a step can be deterministic, it should be. Standard code gives you four things an LLM can't: predictability, because the same input gives the same result; observability, because every step can be traced and explained; security, because a rule in code can't be talked around by a clever prompt; and lower latency and cost, because there's no model call. So use an LLM only for the steps that really need judgment, like understanding a free-text message, and put everything else in code. Checking whether an order can still be cancelled doesn't need a model. Real systems mix both, step by step, and ADK 2.0 covers the whole range natively. We'll see exactly this in v4: the LLMs route, and a workflow in code applies the cancellation policy.
+-->
+
+---
+routeAlias: roadmap
+---
+
+# Where we’re going
+
+<div class="road">
+<div class="rrow"><p class="rnum">01</p><p class="rtxt">Anatomy of an ADK agent</p><p class="rmin">8 min</p></div>
+<div class="rrow"><p class="rnum">02</p><p class="rtxt">Giving the agent capabilities: tools, MCP, callbacks</p><p class="rmin">4 min</p></div>
+<div class="rrow"><p class="rnum">03</p><p class="rtxt">Composing agents: with an LLM, and with code</p><p class="rmin">9 min</p></div>
+<div class="rrow"><p class="rnum">04</p><p class="rtxt">State and memory</p><p class="rmin">3 min</p></div>
+<div class="rrow"><p class="rnum">05</p><p class="rtxt">Demo: the agent running</p><p class="rmin">4 min</p></div>
+<div class="rrow"><p class="rnum">06</p><p class="rtxt">Going to production</p><p class="rmin">2 min</p></div>
+<div class="rrow"><p class="rnum">07</p><p class="rtxt">Takeaways and Q&amp;A</p><p class="rmin">1 min</p></div>
+</div>
+
+<!--
+Seven parts, after this short intro. We build one helpdesk agent step by step: first one agent, then tools and callbacks, then a team of agents and a workflow, then memory. Sections 1 and 3 are the core of the talk. Then a demo, a word on production, and three takeaways. Questions are welcome at any point, but I’ll keep a short Q&A at the end as well.
 -->
 
 ---
