@@ -62,22 +62,52 @@ Seven parts, after this short intro. We build one helpdesk agent step by step: f
 -->
 
 ---
+routeAlias: agent-def
+---
+
+# An agent is software that can decide and take action
+
+<div class="twoeq">
+<div class="card">
+<h3>Decide</h3>
+<p class="cbody">It chooses its next step from what it observes, instead of following a fixed script</p>
+</div>
+<div class="card">
+<h3>Act</h3>
+<p class="cbody">It changes something outside itself: calls an API, updates a record, sends a reply</p>
+</div>
+</div>
+
+<p class="lede">Not necessarily an LLM, and not necessarily a chatbot: a thermostat or a trading bot fits too.</p>
+<p class="small" style="margin-top:0.8rem !important">In this talk, the deciding is done by an LLM.</p>
+
+<!--
+Start with a definition that isn't tied to today's hype. An agent is software that can decide and take action. Deciding means choosing the next step from what it observes rather than running a fixed script. Acting means changing something outside itself. That idea is much older than LLMs: a thermostat, a game AI, a trading bot are all agents in this sense, and none of them is a chatbot. What LLMs bring is a very general way of deciding, from natural language. That's the kind of agent this talk is about.
+-->
+
+---
 routeAlias: loop
 ---
 
-# The core pattern: reason, act, observe, repeat
+# The foundation of modern agents: reasoning and acting
 
 <div class="flow">
 <div class="node">User goal</div><div class="arr"></div>
-<div class="node llm">Model decides<br>next step</div><div class="arr"></div>
-<div class="node">Tool call</div><div class="arr"></div>
-<div class="node">Observation</div>
+<div class="node llm">Reason:<br>what next?</div><div class="arr"></div>
+<div class="node">Act:<br>call a tool</div><div class="arr"></div>
+<div class="node">Observe<br>the result</div>
 </div>
 <p class="loopnote">↺ Repeat until the model decides it can answer</p>
-<p class="lede">Everything else in this talk is about managing this loop: what it remembers, who controls it, and how you test it.</p>
+
+<div class="twoeq" style="margin-top:1rem">
+<p class="pt"><b>One-shot LLM calls</b> are an inefficient way to reach a goal: the model can’t check anything or correct itself</p>
+<p class="pt"><b>In Claude or ChatGPT</b> this loop is already built in. In your own application, you build it, or a framework does</p>
+</div>
+
+<p class="small" style="margin-top:0.8rem !important">Yao et al., “ReAct: Synergizing Reasoning and Acting in Language Models”, ICLR 2023 (arXiv 2210.03629)</p>
 
 <!--
-This is the ReAct pattern. The model reads the goal and the conversation so far, decides whether to call a tool, the runtime executes the tool, and the result goes back into the context. Loop until the model produces a final answer. For the less experienced: a ‘tool’ is just a function the model is allowed to call, described by a name, a description and a JSON schema for arguments. Key point: in this loop, the model is in control of the flow. That is powerful and also the source of most production problems.
+This is the ReAct pattern, from the paper "ReAct: Synergizing Reasoning and Acting in Language Models" by Yao and colleagues. The model reasons about what to do next, acts by calling a tool, observes the result, and repeats until it can answer. The point of the paper: interleaving reasoning with actions works much better than either alone. A single one-shot call to an LLM is not an efficient way to reach a goal: the model has to get everything right in one go, with no way to look anything up or correct itself. When you use Claude or ChatGPT, this reasoning-and-acting loop is already built in, so it's easy to forget it's there. In your own application, you have to build it, or use a framework that does. For the less experienced: a "tool" is just a function the model is allowed to call, described by a name, a description and a JSON schema for its arguments. Key point: in this loop, the model is in control of the flow. That is powerful, and also the source of most production problems.
 -->
 
 ---
@@ -99,23 +129,29 @@ routeAlias: spectrum
 <p class="lede">Most real systems mix both: a deterministic skeleton, with agentic steps where judgment is needed.</p>
 
 <!--
-This spectrum frames the rest of the talk. Left: maximum flexibility, minimum predictability. Right: the opposite. The interesting design question is never ‘agents or workflows?’ but ‘which steps need judgment?’ Classifying a free-text ticket needs judgment. Checking whether a refund exceeds 500 euros does not. ADK 2.0’s main change is that it now covers the whole spectrum natively. Spoken only, no slide: LangGraph has moved the same way from the other end (LangChain’s create_agent runs on a LangGraph graph), so both now do agents and graphs; choose by ecosystem and how much control you need, not by old headlines.
+This spectrum frames the rest of the talk. Left: maximum flexibility, minimum predictability. Right: the opposite. The interesting design question is never ‘agents or workflows?’ but ‘which steps need judgment?’ Classifying a free-text ticket needs judgment. Checking whether a refund exceeds 500 euros does not. ADK 2.0’s main change is that it now covers the whole spectrum natively.
 -->
 
 ---
 routeAlias: what
 ---
 
-# Google’s open-source, code-first framework for building, evaluating and deploying agents
+# ADK’s goal: a framework for orchestrating LLM agents
 
-<div class="stats">
+<div class="twoeq">
+<div class="col">
+<p class="pt"><b>Open source and code-first</b>: Google’s framework for building, evaluating and deploying agents</p>
+<p class="pt"><b>Does the same job</b> as popular frameworks such as LangChain and LangGraph</p>
+<p class="pt"><b>But more opinionated</b>, at a higher level of abstraction: agents, workflows, sessions and deployment come with defaults</p>
+</div>
+<div class="stats" style="grid-template-columns:1fr;gap:1rem;margin-top:0">
 <div class="stat"><p class="big">2.0</p><p class="statl">Workflow Runtime: GA in Python May 19, Go June 30, TypeScript Aug 21, 2026</p></div>
-<div class="stat"><p class="big">5</p><p class="statl">Languages: Python, Java, Kotlin, Go and TypeScript</p></div>
-<div class="stat"><p class="big">2.16</p><p class="statl">Latest Python release, Dec 3, 2026, on a roughly two-week cadence</p></div>
+<div class="stat"><p class="big">2.16</p><p class="statl">Latest Python release, Dec 3, 2026. Also Java, Kotlin, Go and TypeScript</p></div>
+</div>
 </div>
 
 <!--
-ADK, the Agent Development Kit, is Google’s open-source framework. It is the same framework Google uses for agents in its own products, and it is Apache 2.0 licensed. The 2.0 release is the big one for this talk: it replaced the 1.x hierarchical executor with a graph-based Workflow Runtime. In Python, agents now subclass BaseNode rather than BaseAgent. Release cadence is fast, about every two weeks, which is why I’ll keep pointing out what changed recently. Check pypi.org/project/google-adk for the current version before presenting.
+ADK, the Agent Development Kit, is Google's open-source framework for orchestrating LLM agents: building them, evaluating them and deploying them. Functionally it does the same job as other popular frameworks such as LangChain and LangGraph: you can build the same agents with either. The difference is that ADK is more opinionated and sits at a higher level of abstraction: it gives you agents, workflows, sessions, memory, evaluation and deployment with defaults, where LangGraph gives you lower-level building blocks to assemble yourself. Choose by ecosystem and how much control you need. It is the same framework Google uses for agents in its own products, Apache 2.0 licensed. The 2.0 release is the big one for this talk: it replaced the 1.x hierarchical executor with a graph-based Workflow Runtime. Release cadence is fast, about every two weeks. Check pypi.org/project/google-adk for the current version before presenting.
 -->
 
 ---
@@ -1346,9 +1382,10 @@ routeAlias: qa
 <div class="srcs">
 <p class="small dkl">ADK docs: adk.dev</p>
 <p class="small dkl">Why we built ADK 2.0: developers.googleblog.com</p>
+<p class="small dkl">ReAct paper: arxiv.org/abs/2210.03629</p>
 <p class="small dkl">Sample agent: github.com/adri0/helpdesk-agent</p>
 </div>
 
 <!--
-Sources used for this deck (checked Dec 8, 2026): adk.dev/2.0 and adk.dev/graphs (routes, human input, dynamic workflows); developers.googleblog.com/en/why-we-built-adk-20; pypi.org/project/google-adk.
+Sources used for this deck (checked Dec 8, 2026): adk.dev/2.0 and adk.dev/graphs (routes, human input, dynamic workflows); developers.googleblog.com/en/why-we-built-adk-20; arxiv.org/abs/2210.03629 (ReAct); pypi.org/project/google-adk.
 -->
