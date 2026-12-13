@@ -30,9 +30,9 @@ routeAlias: hook
 
 <p class="lede">Software that can decide and take action. Not necessarily an LLM, and not necessarily a chatbot.</p>
 
-<table class="tbl">
+<table class="tbl hooktbl">
 <thead>
-<tr><th style="width:46%">An agent should be able to…</th><th style="width:54%">So it needs</th></tr>
+<tr><th style="width:46%">What an agent needs</th><th style="width:54%">Agentic AI lingo</th></tr>
 </thead>
 <tbody>
 <tr><td>Take action</td><td><b>Tools</b></td></tr>
@@ -42,8 +42,6 @@ routeAlias: hook
 <tr><td>Run for real users</td><td><b>Deployment</b></td></tr>
 </tbody>
 </table>
-
-<p class="small" style="margin-top:0.8rem !important">A model, some tools and a loop is a demo. This list is why we need a framework.</p>
 
 <!--
 Start with a definition that isn't tied to today's hype. An agent is software that can decide and take action. Deciding means choosing the next step from what it observes rather than running a fixed script; acting means changing something outside itself. That idea is older than LLMs: a thermostat or a trading bot is an agent in this sense, and neither is a chatbot. In this talk, the deciding is done by an LLM. Then go down the list of what a useful agent must be able to do, and what each one needs. Taking action needs tools. Remembering past interactions needs state and memory. Reliability needs determinism where it matters: actions that are predictable and observable, so you can see which step went wrong. It has to be evaluated before it ships, and deployed so it can run for real users. Provocation for the room: you can write an agent in 30 lines of Python, a loop, a model call and a dict of tools. That's a demo. Everything on this list is what a framework is really for, and each row comes back as a section of this talk.
