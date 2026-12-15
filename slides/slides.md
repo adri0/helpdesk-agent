@@ -157,6 +157,7 @@ routeAlias: agent
 
 <div class="two widecode">
 <div class="col">
+<img class="evo" src="/evolution-v1.svg" alt="v1: one agent with an order tool">
 <p class="pt"><b>instruction</b>: the system prompt, can read state like {last_reply}</p>
 <p class="pt"><b>model</b>: a Gemini id, or another provider via LiteLLM</p>
 <p class="pt"><b>tools</b>: functions the model may call</p>
@@ -172,7 +173,7 @@ routeAlias: agent
 </div>
 
 <!--
-This is a complete, runnable agent. Put it in agent.py inside a folder, run ‘adk web’ from the parent folder, and you get a chat UI with an event inspector. This is v1 of the helpdesk agent we build through the talk, imported straight from the repo. Click through: instruction, model, tools, output_key. Note output_key: the agent’s final answer is written to session state under ‘last_reply’, where later agents or workflow nodes can read it. That is the simplest way agents pass data to each other. Instructions can template state values with curly braces, for example {last_reply}. output_schema (not shown) forces structured output. Verify before presenting: the 2.0 Agent constructor changed in a few places compared to 1.x LlmAgent; check adk.dev for exact parameter names.
+The diagram is v1 in the evolution sketch: one agent with one tool. Later versions add to it, with each version's new parts in orange. This is a complete, runnable agent. Put it in agent.py inside a folder, run ‘adk web’ from the parent folder, and you get a chat UI with an event inspector. This is v1 of the helpdesk agent we build through the talk, imported straight from the repo. Click through: instruction, model, tools, output_key. Note output_key: the agent’s final answer is written to session state under ‘last_reply’, where later agents or workflow nodes can read it. That is the simplest way agents pass data to each other. Instructions can template state values with curly braces, for example {last_reply}. output_schema (not shown) forces structured output. Verify before presenting: the 2.0 Agent constructor changed in a few places compared to 1.x LlmAgent; check adk.dev for exact parameter names.
 -->
 
 ---
@@ -248,32 +249,6 @@ This is how trace.py runs the agent, and roughly what adk web and adk run do for
 -->
 
 ---
-routeAlias: bigpic
----
-
-# One picture of ADK
-
-<div class="bp">
-<div class="flow">
-<div class="node dk">Runner</div><div class="arr"></div>
-<div class="node dk acc">Workflow or Agent</div><div class="arr"></div>
-<div class="node dk">Tools and sub-agents</div>
-</div>
-<div class="down"><div class="arrd"></div><p class="small dkl">every step emits</p></div>
-<div class="bar">Events: messages, tool calls, results, state_delta, route</div>
-<div class="down"><div class="arrd"></div><p class="small dkl">persisted by services</p></div>
-<div class="svcs">
-<div class="node dk">Session and State</div>
-<div class="node dk">Memory</div>
-<div class="node dk">Artifacts</div>
-</div>
-</div>
-
-<!--
-Section 1 in one picture, and the map for the rest of the talk. The Runner executes a root, which is either an agent or a workflow. The root calls tools and other agents. Every step emits an Event. Events are persisted by pluggable services: session and state, memory, artifacts. Callbacks and plugins hook into every arrow on this diagram. If people remember one slide from the talk, it should be this one.
--->
-
----
 routeAlias: tools
 ---
 
@@ -320,8 +295,15 @@ Section 2: giving the agent capabilities. Recap from v1: ADK reads the function 
 routeAlias: mcp
 ---
 
-# An MCP server plugs in like any other tool
+# v2, a new capability: answering how-to questions
 
+<div class="two widecode">
+<div class="col">
+<img class="evo" src="/evolution-v2.svg" alt="v2: the agent gets MCP tools and a guardrail, new parts in orange">
+<p class="pt"><b>New in v2</b>: help articles from an MCP server, and a card-number guardrail</p>
+<p class="pt">The MCP server plugs in like any other tool</p>
+</div>
+<div class="col">
 <div class="code-sm">
 
 ```python {*|1-9|11}
@@ -344,9 +326,11 @@ help_articles = McpToolset(
 <p class="pt">The server is a tiny local script that the agent starts over stdio: nothing is hosted</p>
 <p class="pt">A remote server only changes the connection params</p>
 <p class="pt">The agent then uses <b>search_help_articles</b> exactly like <b>lookup_order</b></p>
+</div>
+</div>
 
 <!--
-In ADK, an MCP server's tools plug in through McpToolset. help_articles is a toolset that starts a tiny local MCP server, help_articles_mcp.py, over stdio, and exposes its search_help_articles tool. Nothing is hosted; a remote server would only change the connection params. The change to agent.py is one line: help_articles joins lookup_order in the tools list. How to write an MCP server is not covered here; help_articles_mcp.py is in the repo for anyone curious. Note: ADK 2.16 installs MCP 2.x, where FastMCP is renamed MCPServer; many tutorials still show the 1.x name.
+v2 gives the agent a new capability: besides questions about an order, it can now answer how-to questions from the shop's help articles. In the evolution sketch, the new parts are in orange: the MCP tools, and the card-number guardrail we'll see in two slides. In ADK, an MCP server's tools plug in through McpToolset. help_articles is a toolset that starts a tiny local MCP server, help_articles_mcp.py, over stdio, and exposes its search_help_articles tool. Nothing is hosted; a remote server would only change the connection params. The change to agent.py is one line: help_articles joins lookup_order in the tools list. How to write an MCP server is not covered here; help_articles_mcp.py is in the repo for anyone curious. Note: ADK 2.16 installs MCP 2.x, where FastMCP is renamed MCPServer; many tutorials still show the 1.x name.
 -->
 
 ---
