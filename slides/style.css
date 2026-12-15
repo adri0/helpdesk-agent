@@ -74,6 +74,8 @@
 .rrow { display: flex; align-items: baseline; gap: 1.2rem; padding: 0.55rem 0; border-top: 1px solid var(--line); }
 .rnum { font-family: var(--slidev-code-font-family, monospace); color: var(--sky); width: 2rem; }
 .rtxt { flex: 1; }
+.rver { width: 40%; font-size: 0.8rem; color: var(--muted); line-height: 1.35 !important; }
+.rver b { color: var(--sky); font-weight: 600; }
 
 /* flow diagrams */
 .flow { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.5rem; }
@@ -160,3 +162,20 @@
 .tbl.policy { font-size: 0.72rem; margin-top: 0.6rem; }
 .glabel { width: 6.2rem; }
 .tbl.policy td, .tbl.policy th { padding: 0.18rem 0.45rem; }
+
+/* ADK identity (Google colours, from the ADK logo) */
+.adkwhat { grid-template-columns: 1fr 1.6fr; align-items: center; margin-top: 1rem; }
+.adkpts { gap: 0.7rem; }
+.adkpts .pt { font-size: 1.15rem; }
+.adkpts .pt:nth-child(4n+1)::before { color: #4285f4; }
+.adkpts .pt:nth-child(4n+2)::before { color: #34a853; }
+.adkpts .pt:nth-child(4n+3)::before { color: #fbbc04; }
+.adkpts .pt:nth-child(4n)::before { color: #ea4335; }
+.adkid { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; }
+.adkid img { width: 11rem; height: 11rem; }
+.gbar { display: flex; width: 11rem; height: 0.3rem; border-radius: 0.15rem; overflow: hidden; }
+.gbar span { flex: 1; }
+.gbar span:nth-child(1) { background: #4285f4; }
+.gbar span:nth-child(2) { background: #34a853; }
+.gbar span:nth-child(3) { background: #fbbc04; }
+.gbar span:nth-child(4) { background: #ea4335; }

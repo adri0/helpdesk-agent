@@ -28,30 +28,34 @@ routeAlias: hook
 
 # What is an agent?
 
-<p class="lede">Software that can decide and take action. Not necessarily an LLM, and not necessarily a chatbot.</p>
+<p class="lede">Software that can decide and take action. Not necessarily an AI model, and not necessarily a chatbot.</p>
 
 <table class="tbl hooktbl">
 <thead>
-<tr><th style="width:46%">What an agent needs</th><th style="width:54%">Agentic AI lingo</th></tr>
+<tr><th style="width:46%">Characteristics</th><th style="width:54%">AI lingo</th></tr>
 </thead>
-<tbody>
+<tbody v-click>
+<tr><td>Reasoning</td><td><b>LLM</b>, foundation model</td></tr>
 <tr><td>Take action</td><td><b>Tools</b></td></tr>
 <tr><td>Remember things from past interactions</td><td><b>State</b> and memory</td></tr>
-<tr><td>Behave reliably</td><td><b>Determinism</b> where it matters: predictable, observable actions</td></tr>
-<tr><td>Be checked before it ships</td><td><b>Evaluation</b></td></tr>
+<tr><td>Behave reliably</td><td><b>Determinism</b> where it matters and predictable</td></tr>
+<tr><td>Inspectable</td><td><b>Observability, logs & metrics</b></td></tr>
+<tr><td>Measurable quality</td><td><b>Evaluation</b></td></tr>
 <tr><td>Run for real users</td><td><b>Deployment</b></td></tr>
 </tbody>
 </table>
 
 <!--
-Start with a definition that isn't tied to today's hype. An agent is software that can decide and take action. Deciding means choosing the next step from what it observes rather than running a fixed script; acting means changing something outside itself. That idea is older than LLMs: a thermostat or a trading bot is an agent in this sense, and neither is a chatbot. In this talk, the deciding is done by an LLM. Then go down the list of what a useful agent must be able to do, and what each one needs. Taking action needs tools. Remembering past interactions needs state and memory. Reliability needs determinism where it matters: actions that are predictable and observable, so you can see which step went wrong. It has to be evaluated before it ships, and deployed so it can run for real users. Provocation for the room: you can write an agent in 30 lines of Python, a loop, a model call and a dict of tools. That's a demo. Everything on this list is what a framework is really for, and each row comes back as a section of this talk.
+Start with a definition that isn't tied to today's hype. An agent is software that can decide and take action. Deciding means choosing the next step from what it observes rather than running a fixed script; acting means changing something outside itself. That idea is older than LLMs: a thermostat or a trading bot is an agent in this sense, and neither is a chatbot. In this talk, the deciding is done by an LLM. Before revealing the table, ask the room: what characteristics should an agent have? Collect a few answers.
+
+[click] Then go down the list of what a useful agent must be able to do, and what each one needs. Reasoning, deciding what to do next, needs a foundation model. Taking action needs tools. Remembering past interactions needs state and memory. Reliability needs determinism where it matters: actions that are predictable and observable, so you can see which step went wrong. It has to be evaluated before it ships, and deployed so it can run for real users. Provocation for the room: you can write an agent in 30 lines of Python, a loop, a model call and a dict of tools. That's a demo. Everything on this list is what a framework is really for, and each row comes back as a section of this talk.
 -->
 
 ---
 routeAlias: loop
 ---
 
-# The foundation of modern agents: reasoning and acting
+# The foundation of LLM-based agents: reasoning and acting
 
 <div class="flow">
 <div class="node">User goal</div><div class="arr"></div>
@@ -61,10 +65,13 @@ routeAlias: loop
 </div>
 <p class="loopnote">↺ Repeat until the model decides it can answer</p>
 
-<div class="twoeq" style="margin-top:1rem">
+
+
+<div class="col" style="margin-top:1rem; margin-bottom:2rem">
 <p class="pt"><b>One-shot LLM calls</b> are an inefficient way to reach a goal: the model can’t check anything or correct itself</p>
 <p class="pt"><b>In Claude or ChatGPT</b> this loop is already built in. In your own application, you build it, or a framework does</p>
 </div>
+
 
 <p class="small" style="margin-top:0.8rem !important">Yao et al., “ReAct: Synergizing Reasoning and Acting in Language Models”, ICLR 2023 (arXiv 2210.03629)</p>
 
@@ -84,7 +91,7 @@ routeAlias: spectrum
 <div class="card"><h3>Predictability</h3><p class="cbody">The same input gives the same result, every time</p></div>
 <div class="card"><h3>Observability</h3><p class="cbody">Every step can be traced, logged and explained</p></div>
 <div class="card"><h3>Security</h3><p class="cbody">Rules can't be talked around by a prompt</p></div>
-<div class="card"><h3>Lower latency and cost</h3><p class="cbody">No model call, no tokens, no waiting</p></div>
+<div class="card"><h3>Latency and cost</h3><p class="cbody">No model call, no tokens, no waiting</p></div>
 </div>
 
 <!--
@@ -92,92 +99,54 @@ The design principle behind the rest of the talk: if a step can be deterministic
 -->
 
 ---
-routeAlias: roadmap
----
-
-# Where we’re going
-
-<div class="road">
-<div class="rrow"><p class="rnum">01</p><p class="rtxt">Anatomy of an ADK agent</p><p class="rmin">8 min</p></div>
-<div class="rrow"><p class="rnum">02</p><p class="rtxt">Giving the agent capabilities: tools, MCP, callbacks</p><p class="rmin">4 min</p></div>
-<div class="rrow"><p class="rnum">03</p><p class="rtxt">Composing agents: with an LLM, and with code</p><p class="rmin">9 min</p></div>
-<div class="rrow"><p class="rnum">04</p><p class="rtxt">State and memory</p><p class="rmin">3 min</p></div>
-<div class="rrow"><p class="rnum">05</p><p class="rtxt">Demo: the agent running</p><p class="rmin">4 min</p></div>
-<div class="rrow"><p class="rnum">06</p><p class="rtxt">Going to production</p><p class="rmin">2 min</p></div>
-<div class="rrow"><p class="rnum">07</p><p class="rtxt">Takeaways and Q&amp;A</p><p class="rmin">1 min</p></div>
-</div>
-
-<!--
-Seven parts, after this short intro. We build one helpdesk agent step by step: first one agent, then tools and callbacks, then a team of agents and a workflow, then memory. Sections 1 and 3 are the core of the talk. Then a demo, a word on production, and three takeaways. Questions are welcome at any point, but I’ll keep a short Q&A at the end as well.
--->
-
----
 routeAlias: what
 ---
 
-# ADK’s goal: a framework for orchestrating LLM agents
+# ADK: Agent Development Kit
 
-<div class="twoeq">
-<div class="col">
-<p class="pt"><b>Open source and code-first</b>: Google’s framework for building, evaluating and deploying agents</p>
-<p class="pt"><b>Does the same job</b> as popular frameworks such as LangChain and LangGraph</p>
-<p class="pt"><b>But more opinionated</b>, at a higher level of abstraction: agents, workflows, sessions and deployment come with defaults</p>
+<div class="twoeq adkwhat">
+<div class="adkid">
+<img src="/adk-logo.png" alt="ADK logo">
+<div class="gbar"><span></span><span></span><span></span><span></span></div>
 </div>
-<div class="stats" style="grid-template-columns:1fr;gap:1rem;margin-top:0">
-<div class="stat"><p class="big">2.0</p><p class="statl">Workflow Runtime: GA in Python May 19, Go June 30, TypeScript Aug 21, 2026</p></div>
-<div class="stat"><p class="big">2.16</p><p class="statl">Latest Python release, Dec 3, 2026. Also Java, Kotlin, Go and TypeScript</p></div>
+<div class="col adkpts">
+<p class="pt"><b>Runs the loop</b> for you</p>
+<p class="pt"><b>Built in</b>: tools, memory, evaluation, deployment</p>
+<p class="pt"><b>LLM agents and code workflows</b>, mixed</p>
+<p class="pt"><b>Code-first</b>, model-agnostic, MCP and A2A</p>
+<p class="pt"><b>Open source</b>, by Google</p>
+<p class="pt"><b>Python</b>, Java, Kotlin, Go, TypeScript</p>
+<p class="pt"><b>Same job as LangChain and LangGraph</b>, more opinionated, higher level</p>
+<p class="pt"><b>Batteries included</b>, web app, deployable to GCP</p>
 </div>
-</div>
-
-<!--
-ADK, the Agent Development Kit, is Google's open-source framework for orchestrating LLM agents: building them, evaluating them and deploying them. Functionally it does the same job as other popular frameworks such as LangChain and LangGraph: you can build the same agents with either. The difference is that ADK is more opinionated and sits at a higher level of abstraction: it gives you agents, workflows, sessions, memory, evaluation and deployment with defaults, where LangGraph gives you lower-level building blocks to assemble yourself. Choose by ecosystem and how much control you need. It is the same framework Google uses for agents in its own products, Apache 2.0 licensed. The 2.0 release is the big one for this talk: it replaced the 1.x hierarchical executor with a graph-based Workflow Runtime. Release cadence is fast, about every two weeks. Check pypi.org/project/google-adk for the current version before presenting.
--->
-
----
-routeAlias: principles
----
-
-# Six ideas that shape ADK
-
-<div class="cards3">
-<div class="card rise" style="--i:0"><h3>Code-first</h3><p class="cbody">Agents are objects you compose, test and version, not prompts in a UI</p></div>
-<div class="card rise" style="--i:1"><h3>Model-agnostic</h3><p class="cbody">Tuned for Gemini, but runs other models through LiteLLM and others</p></div>
-<div class="card rise" style="--i:2"><h3>Composition</h3><p class="cbody">Agents, tools and workflows nest inside each other</p></div>
-<div class="card rise" style="--i:3"><h3>Batteries included</h3><p class="cbody">Dev UI, CLI, evaluation and deployment ship in the box</p></div>
-<div class="card rise" style="--i:4"><h3>Open protocols</h3><p class="cbody">MCP for tools, A2A for agent-to-agent communication</p></div>
-<div class="card rise" style="--i:5"><h3>Polyglot</h3><p class="cbody">Same concepts across Python, Java, Kotlin, Go and TS</p></div>
 </div>
 
 <!--
-Go through these quickly; each one comes back later with code. Code-first is the most important: ADK treats agents as software. That means unit tests, code review, CI, version control. Model-agnostic: optimized for Gemini, but you can plug in Claude, GPT or open models. Some built-in tools (like Google Search grounding) only work with Gemini. Open protocols: MCP lets you reuse any MCP server as a toolset. A2A lets an ADK agent call or be called by agents built in other frameworks.
+ADK, the Agent Development Kit, is Google's open-source, code-first framework for orchestrating LLM agents, and it packages the three ideas we just saw. First, the loop: ADK runs the reason, act, observe cycle for you. You write an instruction and give the agent its tools, and the framework handles the model calls, the tool calls and feeding the results back. Second, the list from the first slide: tools, state and memory, observability, evaluation and deployment all come built in, with a dev UI and CLI in the box. Third, determinism: LLM agents let the model pick the next step; graph workflows, new in ADK 2.0, let your code decide; and agents, tools and workflows nest inside each other, so you can mix both. Code-first is the most important design choice: agents are software, so you get unit tests, code review, CI and version control. Model-agnostic: tuned for Gemini, but you can plug in Claude, GPT or open models through LiteLLM; some built-in tools, like Google Search grounding, only work with Gemini. Open protocols: MCP lets you reuse any MCP server as a toolset, and A2A lets an ADK agent call or be called by agents built in other frameworks. The same concepts exist in Python, Java, Kotlin, Go and TypeScript. Functionally it does the same job as LangChain and LangGraph; ADK is more opinionated and higher level, where LangGraph gives you lower-level building blocks. Choose by ecosystem and how much control you need.
 -->
 
 ---
-routeAlias: sample
+routeAlias: roadmap
 ---
 
 # What we’ll build: a helpdesk for an online shop
 
 <p class="lede">A customer writes in. Our agent works out what they need, then answers, or cancels the order or starts a return once the customer confirms.</p>
 
-<table class="tbl">
-<thead>
-<tr><th style="width:9%">Version</th><th style="width:47%">What the agent can do</th><th style="width:44%">What it shows</th></tr>
-</thead>
-<tbody>
-<tr><td>v1</td><td>Answer a question about an order</td><td>Agent, Runner, Events, State</td></tr>
-<tr><td>v2</td><td>Also answer how-to questions, safely</td><td>Tools, MCP, callbacks, plugins</td></tr>
-<tr><td>v3</td><td>Hand questions to billing and tech specialists</td><td>Composing agents with an LLM</td></tr>
-<tr><td>v4</td><td>Cancel orders and start returns, with the customer confirming</td><td>Composing with code: a workflow, human in the loop</td></tr>
-<tr><td>v5</td><td>Recognise returning customers</td><td>State prefixes, Memory</td></tr>
-<tr><td>v6</td><td>Ready to ship: tested, served over A2A, deployed</td><td>Evaluation, A2A, deployment</td></tr>
-</tbody>
-</table>
+<div class="road">
+<div class="rrow"><p class="rnum">01</p><p class="rtxt">Anatomy of an ADK agent</p><p class="rver"><b>v1</b> answers a question about an order</p></div>
+<div class="rrow"><p class="rnum">02</p><p class="rtxt">Giving the agent capabilities: tools, MCP, callbacks</p><p class="rver"><b>v2</b> also answers how-to questions, safely</p></div>
+<div class="rrow"><p class="rnum">03</p><p class="rtxt">Composing agents: with an LLM, and with code</p><p class="rver"><b>v3</b> hands off to billing and tech<br><b>v4</b> cancels orders and starts returns</p></div>
+<div class="rrow"><p class="rnum">04</p><p class="rtxt">State and memory</p><p class="rver"><b>v5</b> recognises returning customers</p></div>
+<div class="rrow"><p class="rnum">05</p><p class="rtxt">Demo: the agent running</p><p class="rver"></p></div>
+<div class="rrow"><p class="rnum">06</p><p class="rtxt">Going to production</p><p class="rver"><b>v6</b> tested, served over A2A, deployed</p></div>
+<div class="rrow"><p class="rnum">07</p><p class="rtxt">Takeaways and Q&amp;A</p><p class="rver"></p></div>
+</div>
 
 <p class="small" style="margin-top:0.6rem !important">Code: github.com/adri0/helpdesk-agent, one folder per version</p>
 
 <!--
-Here's what we'll build over the next 35 minutes: one helpdesk agent for an online shop, in six versions. Each section changes the same agent and explains which concept the change shows. v1 answers one question about an order. v2 adds help articles over MCP, a guardrail and a plugin. v3 splits it into a coordinator with billing and tech specialists. v4 lets billing cancel orders and start returns through a workflow, with the customer confirming. v5 remembers returning customers. v6 adds an eval set, an A2A server and the deploy command. Every version runs offline with python trace.py --offline, so you can follow along after the talk.
+Here's what we'll build over the next 35 minutes: one helpdesk agent for an online shop, in six versions, across seven parts. Each section changes the same agent and explains which concept the change shows. Part 1, the anatomy of an agent: v1 answers one question about an order, and shows the Agent, the Runner, Events and State. Part 2, capabilities: v2 adds help articles over MCP, a guardrail callback and a plugin. Part 3, composing agents, is the core of the talk: v3 splits the agent into a coordinator with billing and tech specialists, composed by an LLM; v4 lets billing cancel orders and start returns through a workflow in code, with the customer confirming. Part 4: v5 remembers returning customers, with state prefixes and Memory. Then a demo, and part 6, production: v6 adds an eval set, an A2A server and the deploy command. Three takeaways to finish. Every version runs offline with python trace.py --offline, so you can follow along after the talk. Questions are welcome at any point, but I’ll keep a short Q&A at the end as well.
 -->
 
 ---
