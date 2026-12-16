@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="420 0 180 220" role="img" aria-label="v3: the agent becomes a coordinator with billing and tech specialist agents, shown in orange as new.">
+<!-- The v3 column of helpdesk-evolution.svg (repo root), recoloured for the dark deck. Orange = new in v3. -->
+  <style>
+text{font:13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:rgba(255,255,255,.87)}
+.v{font-size:18px;font-weight:600}.s{fill:rgba(255,255,255,.6)}
+.b{fill:none;stroke:rgba(255,255,255,.55);stroke-width:1.3}.n{fill:rgba(255,79,0,.08);stroke:#ff4f00;stroke-width:1.8}
+.l{stroke:rgba(255,255,255,.55);stroke-width:1.2}
+</style>
+  <text class="v" x="510" y="24" text-anchor="middle">v3</text>
+  <rect class="b" x="450" y="70" width="120" height="40" rx="6"/><text x="510" y="95" text-anchor="middle">coordinator</text>
+  <line class="l" x1="480" y1="110" x2="472" y2="140"/><line class="l" x1="540" y1="110" x2="548" y2="140"/>
+  <rect class="n" x="435" y="140" width="72" height="40" rx="6"/><text x="471" y="165" text-anchor="middle">billing</text>
+  <rect class="n" x="513" y="140" width="72" height="40" rx="6"/><text x="549" y="165" text-anchor="middle">tech</text>
+  <text class="s" x="510" y="210" text-anchor="middle">+ specialist agents</text>
+</svg>

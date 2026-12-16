@@ -80,22 +80,26 @@ This is the ReAct pattern, from the paper "ReAct: Synergizing Reasoning and Acti
 -->
 
 ---
-routeAlias: spectrum
+routeAlias: determinism
+clicks: 5
 ---
 
 # Prioritising determinism
 
-<p class="lede">If a step can be deterministic, it should be. Use an LLM only where judgment is needed.</p>
+<p class="lede">A production-grade agent needs all four of these. An LLM can't guarantee any of them; deterministic code can.</p>
 
 <div class="cards4 big4" style="margin-top:1.6rem">
-<div class="card"><h3>Predictability</h3><p class="cbody">The same input gives the same result, every time</p></div>
-<div class="card"><h3>Observability</h3><p class="cbody">Every step can be traced, logged and explained</p></div>
-<div class="card"><h3>Security</h3><p class="cbody">Rules can't be talked around by a prompt</p></div>
-<div class="card"><h3>Latency and cost</h3><p class="cbody">No model call, no tokens, no waiting</p></div>
+<div class="card step" :class="{ on: $clicks === 1, off: $clicks > 0 && $clicks < 5 && $clicks !== 1 }"><h3>Predictability</h3><p class="cbody">The same input gives the same result, every time</p></div>
+<div class="card step" :class="{ on: $clicks === 2, off: $clicks > 0 && $clicks < 5 && $clicks !== 2 }"><h3>Observability</h3><p class="cbody">Every step can be traced, logged and explained</p></div>
+<div class="card step" :class="{ on: $clicks === 3, off: $clicks > 0 && $clicks < 5 && $clicks !== 3 }"><h3>Security</h3><p class="cbody">Rules can't be talked around by a prompt</p></div>
+<div class="card step" :class="{ on: $clicks === 4, off: $clicks > 0 && $clicks < 5 && $clicks !== 4 }"><h3>Latency and cost</h3><p class="cbody">No model call, no tokens, no waiting</p></div>
 </div>
 
+<p class="lede prodline">Rule-based agents did too little; LLM agents can do too much. Determinism finds the balance: the agent does just what it needs to.</p>
+<p class="lede tight">So if a step can be deterministic, it should be. Use an LLM only where judgment is needed.</p>
+
 <!--
-The design principle behind the rest of the talk: if a step can be deterministic, it should be. Standard code gives you four things an LLM can't: predictability, because the same input gives the same result; observability, because every step can be traced and explained; security, because a rule in code can't be talked around by a clever prompt; and lower latency and cost, because there's no model call. So use an LLM only for the steps that really need judgment, like understanding a free-text message, and put everything else in code. Checking whether an order can still be cancelled doesn't need a model. Real systems mix both, step by step, and ADK 2.0 covers the whole range natively. We'll see exactly this in v4: the LLMs route, and a workflow in code applies the cancellation policy.
+The design principle behind the rest of the talk. A demo agent can get away with surprises; a production-grade agent can't. In production you need four things, and an LLM can't guarantee any of them, while standard code can: predictability, because the same input gives the same result; observability, because every step can be traced and explained; security, because a rule in code can't be talked around by a clever prompt; and lower latency and cost, because there's no model call. Think of where agents came from: the old rule-based agents did too little, they could only follow the paths someone wrote down. LLM agents swing the other way and can do too much: call a tool nobody expected, improvise a policy. Determinism is how you find the balance, so the agent does just what it needs to do, and no more. So prioritising determinism isn't a style preference, it's what makes the agent production-grade: if a step can be deterministic, it should be. Use an LLM only for the steps that really need judgment, like understanding a free-text message, and put everything else in code. Checking whether an order can still be cancelled doesn't need a model. Real systems mix both, step by step, and ADK 2.0 covers the whole range natively. We'll see exactly this in v4: the LLMs route, and a workflow in code applies the cancellation policy.
 -->
 
 ---
@@ -110,14 +114,13 @@ routeAlias: what
 <div class="gbar"><span></span><span></span><span></span><span></span></div>
 </div>
 <div class="col adkpts">
+<p class="pt"><b>Similar job as LangChain and LangGraph</b>, more opinionated, higher level</p>
 <p class="pt"><b>Runs the loop</b> for you</p>
 <p class="pt"><b>Built in</b>: tools, memory, evaluation, deployment</p>
+<p class="pt"><b>Open source</b>, by Google</p>
 <p class="pt"><b>LLM agents and code workflows</b>, mixed</p>
 <p class="pt"><b>Code-first</b>, model-agnostic, MCP and A2A</p>
-<p class="pt"><b>Open source</b>, by Google</p>
 <p class="pt"><b>Python</b>, Java, Kotlin, Go, TypeScript</p>
-<p class="pt"><b>Same job as LangChain and LangGraph</b>, more opinionated, higher level</p>
-<p class="pt"><b>Batteries included</b>, web app, deployable to GCP</p>
 </div>
 </div>
 
@@ -150,6 +153,25 @@ Here's what we'll build over the next 35 minutes: one helpdesk agent for an onli
 -->
 
 ---
+routeAlias: v1
+---
+
+# v1, the first capability: answering questions about orders
+
+<div class="twoeq evointro">
+<img class="evo" src="/evolution-v1.svg" alt="v1: one agent with an order tool">
+<div class="col">
+<p class="pt"><b>One agent</b>: the shop's helpdesk</p>
+<p class="pt"><b>One tool</b>: looks up an order by its number</p>
+<p class="pt">“Where is my order A-1042?” gets the order's status and delivery date</p>
+</div>
+</div>
+
+<!--
+This is where the agent starts, v1 in the evolution sketch: one agent, the helpdesk, with one tool that looks up an order. It can answer one kind of question, like "Where is my order A-1042?", with the order's status and delivery date. Each later version adds to this picture, with its new parts in orange. Next, the code for this agent.
+-->
+
+---
 routeAlias: agent
 ---
 
@@ -157,12 +179,11 @@ routeAlias: agent
 
 <div class="two widecode">
 <div class="col">
-<img class="evo" src="/evolution-v1.svg" alt="v1: one agent with an order tool">
-<p class="pt"><b>instruction</b>: the system prompt, can read state like {last_reply}</p>
-<p class="pt"><b>model</b>: a Gemini id, or another provider via LiteLLM</p>
-<p class="pt"><b>tools</b>: functions the model may call</p>
-<p class="pt"><b>output_key</b>: save the answer into session state</p>
-<p class="small">Try it: adk web opens a local dev UI</p>
+<p class="pt step" :class="{ on: $clicks === 1, off: $clicks > 0 && $clicks !== 1 }"><b>instruction</b>: the system prompt, can read state like {last_reply}</p>
+<p class="pt step" :class="{ on: $clicks === 2, off: $clicks > 0 && $clicks !== 2 }"><b>model</b>: a Gemini id, or another provider via LiteLLM</p>
+<p class="pt step" :class="{ on: $clicks === 3, off: $clicks > 0 && $clicks !== 3 }"><b>tools</b>: functions the model may call</p>
+<p class="pt step" :class="{ on: $clicks === 4, off: $clicks > 0 && $clicks !== 4 }"><b>output_key</b>: save the answer into session state</p>
+<!-- <p class="small">Try it: adk web opens a local dev UI</p> -->
 </div>
 <div class="col code-sm">
 
@@ -173,7 +194,7 @@ routeAlias: agent
 </div>
 
 <!--
-The diagram is v1 in the evolution sketch: one agent with one tool. Later versions add to it, with each version's new parts in orange. This is a complete, runnable agent. Put it in agent.py inside a folder, run ‘adk web’ from the parent folder, and you get a chat UI with an event inspector. This is v1 of the helpdesk agent we build through the talk, imported straight from the repo. Click through: instruction, model, tools, output_key. Note output_key: the agent’s final answer is written to session state under ‘last_reply’, where later agents or workflow nodes can read it. That is the simplest way agents pass data to each other. Instructions can template state values with curly braces, for example {last_reply}. output_schema (not shown) forces structured output. Verify before presenting: the 2.0 Agent constructor changed in a few places compared to 1.x LlmAgent; check adk.dev for exact parameter names.
+This is a complete, runnable agent. Put it in agent.py inside a folder, run ‘adk web’ from the parent folder, and you get a chat UI with an event inspector. This is v1 of the helpdesk agent we build through the talk, imported straight from the repo. Click through: instruction, model, tools, output_key. Note output_key: the agent’s final answer is written to session state under ‘last_reply’, where later agents or workflow nodes can read it. That is the simplest way agents pass data to each other. Instructions can template state values with curly braces, for example {last_reply}. output_schema (not shown) forces structured output. Verify before presenting: the 2.0 Agent constructor changed in a few places compared to 1.x LlmAgent; check adk.dev for exact parameter names.
 -->
 
 ---
@@ -259,16 +280,16 @@ routeAlias: tools
 
 <div class="two">
 <div class="col">
-<p class="pt"><b>Functions</b>: type hints and docstring, written for the model</p>
-<p class="pt"><b>Built-in</b>: search, code execution (some Gemini-only)</p>
-<p class="pt"><b>OpenAPI</b>: tools generated from a spec</p>
-<p class="pt"><b>McpToolset</b>: any MCP server</p>
-<p class="pt"><b>AgentTool</b>: another agent, called like a function</p>
+<p class="pt step" :class="{ on: [1, 2].includes($clicks), off: $clicks > 0 && ![1, 2].includes($clicks) }"><b>Functions</b>: type hints and docstring, written for the model</p>
+<p class="pt step" :class="{ on: [3].includes($clicks), off: $clicks > 0 && ![3].includes($clicks) }"><b>Built-in</b>: search, code execution (some Gemini-only)</p>
+<p class="pt step" :class="{ on: [4].includes($clicks), off: $clicks > 0 && ![4].includes($clicks) }"><b>OpenAPI</b>: tools generated from a spec</p>
+<p class="pt step" :class="{ on: [5].includes($clicks), off: $clicks > 0 && ![5].includes($clicks) }"><b>McpToolset</b>: any MCP server</p>
+<p class="pt step" :class="{ on: [6].includes($clicks), off: $clicks > 0 && ![6].includes($clicks) }"><b>AgentTool</b>: another agent, called like a function</p>
 </div>
 
-<div class="col">
+<div class="col code-sm">
 
-```python {*|1|2-10}
+```python {*|1|2-10|17-18|19|20|21}
 def lookup_order(order_id: str) -> dict:
     """Look up the status of a customer's order.
 
@@ -283,30 +304,53 @@ def lookup_order(order_id: str) -> dict:
     if order is None:
         return {"error": f"No order found with id {order_id}."}
     return {"order_id": order_id, **order}
+
+# Other tool sources go in the same tools=[...] list
+from google.adk.tools import google_search
+tools=[google_search]
+tools=[OpenAPIToolset(spec_str=spec, spec_str_type="yaml")]
+tools=[McpToolset(connection_params=StdioConnectionParams(...))]
+tools=[AgentTool(billing)]
 ```
 
-<p class="src">v1/helpdesk/tools.py</p>
+<p class="src">lookup_order: v1/helpdesk/tools.py</p>
 </div>
 
 </div>
 
 <!--
-Section 2: giving the agent capabilities. Recap from v1: ADK reads the function name, the type hints and the docstring, and builds the JSON schema the model sees. So the docstring is a prompt: write it for the model. The other tool sources share one interface, so the agent doesn't care where a tool comes from: built-in tools like search and code execution, some of them Gemini-only; tools generated from an OpenAPI spec; any MCP server through McpToolset, which is next; and AgentTool, which wraps a whole agent so another agent can call it like a function. AgentTool comes back in section 3.
+Section 2: giving the agent capabilities. Recap from v1: ADK reads the function name, the type hints and the docstring, and builds the JSON schema the model sees. So the docstring is a prompt: write it for the model. The other tool sources share one interface, so the agent doesn't care where a tool comes from: built-in tools like search and code execution, some of them Gemini-only; tools generated from an OpenAPI spec; any MCP server through McpToolset, which is next; and AgentTool, which wraps a whole agent so another agent can call it like a function. AgentTool comes back in section 3. Click through the one-liners: each source plugs into the same tools list, so swapping one for another doesn't change the agent. The OpenAPI line expects the spec as a string; the MCP line is shortened, the full version with its stdio server is on the MCP slide.
+-->
+
+---
+routeAlias: v2
+---
+
+# v2, a new capability: answering how-to questions
+
+<div class="twoeq evointro">
+<div class="beforeafter">
+<img class="evo" src="/evolution-v1.svg" alt="Before, v1: one agent with an order tool">
+<div class="arr"></div>
+<img class="evo" src="/evolution-v2.svg" alt="After, v2: the agent gets MCP tools and a guardrail, new parts in orange">
+</div>
+<div class="col">
+<!-- <p class="evonew">New in v2, in orange</p> -->
+<p class="pt"><b>MCP tools</b>: the shop's help articles, so the agent can answer how-to questions</p>
+<p class="pt"><b>Guardrail</b>: a callback that keeps card numbers away from the model</p>
+</div>
+</div>
+
+<!--
+v2 gives the agent a new capability: besides questions about an order, it can now answer how-to questions from the shop's help articles. Before and after: on the left, v1 as we left it, one agent with the order tool; on the right, v2, with the new parts in orange. The MCP tools: a small MCP server with the help articles, next to the order tool from v1. And the guardrail: a callback that stops card numbers before they reach the model. We take them in that order: MCP on the next two slides, then callbacks.
 -->
 
 ---
 routeAlias: mcp
 ---
 
-# v2, a new capability: answering how-to questions
+# An MCP server plugs in like any other tool
 
-<div class="two widecode">
-<div class="col">
-<img class="evo" src="/evolution-v2.svg" alt="v2: the agent gets MCP tools and a guardrail, new parts in orange">
-<p class="pt"><b>New in v2</b>: help articles from an MCP server, and a card-number guardrail</p>
-<p class="pt">The MCP server plugs in like any other tool</p>
-</div>
-<div class="col">
 <div class="code-sm">
 
 ```python {*|1-9|11}
@@ -329,11 +373,9 @@ help_articles = McpToolset(
 <p class="pt">The server is a tiny local script that the agent starts over stdio: nothing is hosted</p>
 <p class="pt">A remote server only changes the connection params</p>
 <p class="pt">The agent then uses <b>search_help_articles</b> exactly like <b>lookup_order</b></p>
-</div>
-</div>
 
 <!--
-v2 gives the agent a new capability: besides questions about an order, it can now answer how-to questions from the shop's help articles. In the evolution sketch, the new parts are in orange: the MCP tools, and the card-number guardrail we'll see in two slides. In ADK, an MCP server's tools plug in through McpToolset. help_articles is a toolset that starts a tiny local MCP server, help_articles_mcp.py, over stdio, and exposes its search_help_articles tool. Nothing is hosted; a remote server would only change the connection params. The change to agent.py is one line: help_articles joins lookup_order in the tools list. How to write an MCP server is not covered here; help_articles_mcp.py is in the repo for anyone curious. Note: ADK 2.16 installs MCP 2.x, where FastMCP is renamed MCPServer; many tutorials still show the 1.x name.
+In ADK, an MCP server's tools plug in through McpToolset. help_articles is a toolset that starts a tiny local MCP server, help_articles_mcp.py, over stdio, and exposes its search_help_articles tool. Nothing is hosted; a remote server would only change the connection params. The change to agent.py is one line: help_articles joins lookup_order in the tools list. How to write an MCP server is not covered here; help_articles_mcp.py is in the repo for anyone curious. Note: ADK 2.16 installs MCP 2.x, where FastMCP is renamed MCPServer; many tutorials still show the 1.x name.
 -->
 
 ---
@@ -380,7 +422,8 @@ routeAlias: callbacks
 <div class="col">
 <p class="pt"><b>Return None</b> to continue normally</p>
 <p class="pt"><b>Return a value</b> to skip the call and use it instead</p>
-<p class="pt">“Please charge my card 4111 …”: one reply Event, <b>no model call</b></p>
+<p class="pt"><b>A common way to build guardrails</b>: check inputs and outputs, block what breaks a rule</p>
+<p class="pt">v2’s guardrail: “Please charge my card 4111 …” gets one reply Event and <b>no model call</b></p>
 <p class="pt"><b>Plugins</b>: the same hooks, registered once on the App for every agent</p>
 </div>
 
@@ -417,21 +460,47 @@ app = App(name="helpdesk", root_agent=root_agent, plugins=[ToolAuditPlugin()])
 </div>
 
 <!--
-Six hooks: before and after agent, model and tool. The contract is simple: return None and execution continues; return an object and ADK uses it instead of making the call. v2's block_card_numbers is a before_model_callback. It checks the customer's message with a regex and a Luhn check; if there's no card number it returns None and the model call goes ahead. If there is, it returns its own LlmResponse, so the model is never called and the card number never reaches it. In the trace for "Please charge my card 4111 …" there is one reply Event and no tool call. Plugins have the same hooks but are registered once on the App, for every agent: v2's ToolAuditPlugin prints a [tool_audit] line for every tool call, which is the line we saw in the last trace. 4111 1111 1111 1111 is a standard test card number.
+Six hooks: before and after agent, model and tool. The contract is simple: return None and execution continues; return an object and ADK uses it instead of making the call. This is the most common way to implement guardrails in ADK: a before_model_callback checks the input before the model sees it, an after_model_callback checks the reply before the customer does, and a before_tool_callback can block a risky tool call or its arguments. Because it's code, it can't be talked around by a prompt. v2's guardrail, block_card_numbers, is a before_model_callback. It checks the customer's message with a regex and a Luhn check; if there's no card number it returns None and the model call goes ahead. If there is, it returns its own LlmResponse, so the model is never called and the card number never reaches it. In the trace for "Please charge my card 4111 …" there is one reply Event and no tool call. Plugins have the same hooks but are registered once on the App, for every agent: v2's ToolAuditPlugin prints a [tool_audit] line for every tool call, which is the line we saw in the last trace. 4111 1111 1111 1111 is a standard test card number.
+-->
+
+---
+routeAlias: v3
+---
+
+# v3, a new shape: specialists for orders and for how-to questions
+
+<div class="twoeq evointro top">
+<div class="beforeafter">
+<img class="evo" src="/evolution-v2.svg" alt="Before, v2: one agent with an order tool, MCP tools and a guardrail">
+<div class="arr"></div>
+<img class="evo" src="/evolution-v3.svg" alt="After, v3: a coordinator with billing and tech specialists, new parts in orange">
+</div>
+<div class="col">
+<p class="pt"><b>Coordinator</b>: the helpdesk now only decides who should answer</p>
+<p class="pt"><b>billing</b> takes the order questions, <b>tech</b> the how-to questions</p>
+<h3 class="why">Why split?</h3>
+<p class="pt"><b>More predictable</b>: a short prompt and few tools leave the model fewer ways to go wrong</p>
+<p class="pt"><b>Safer</b>: each agent gets only the tools it needs</p>
+<p class="pt"><b>Easier to test</b>: each specialist can be evaluated and traced on its own</p>
+</div>
+</div>
+
+<!--
+Section 3: composing agents, the core of the talk. v3 doesn't add a new capability; it changes the agent's shape. Before and after: on the left, v2 as we left it, one agent doing everything; on the right, v3, with the new parts in orange. The helpdesk becomes a coordinator that only decides who should answer, and two specialists do the work: billing, with the order tool, and tech, with the help articles. Why split at all? It's the determinism principle again, applied to the model itself. One agent with every tool and every instruction has more choices at every step, so it gets less predictable, and harder to prompt and test, as it grows. A small, task-focused agent has a short prompt and only a few tools: fewer ways to go wrong, so it behaves more consistently. It's also safer, because each agent only gets the tools it needs, so tech can't touch orders. And each specialist can be evaluated and traced on its own. Next, the code.
 -->
 
 ---
 routeAlias: collab
 ---
 
-# v3: a coordinator hands questions to specialists
+# A coordinator hands questions to specialists
 
 <div class="two widecode">
 <div class="col">
-<p class="pt"><b>helpdesk</b> becomes a coordinator with no tools of its own</p>
-<p class="pt"><b>billing</b> gets lookup_order, <b>tech</b> gets the help articles</p>
-<p class="pt">The <b>description</b> lines are routing prompts</p>
-<p class="pt"><b>sub_agents</b>: the specialist takes over. <b>AgentTool</b>: it is called like a function</p>
+<p class="pt step" :class="{ on: [4].includes($clicks), off: $clicks > 0 && ![4].includes($clicks) }"><b>helpdesk</b> becomes a coordinator with no tools of its own</p>
+<p class="pt step" :class="{ on: [1, 3].includes($clicks), off: $clicks > 0 && ![1, 3].includes($clicks) }"><b>billing</b> gets lookup_order, <b>tech</b> gets the help articles</p>
+<p class="pt step" :class="{ on: [2].includes($clicks), off: $clicks > 0 && ![2].includes($clicks) }">The <b>description</b> lines are routing prompts</p>
+<p class="pt step" :class="{ on: [4].includes($clicks), off: $clicks > 0 && ![4].includes($clicks) }"><b>sub_agents</b>: the specialist takes over. <b>AgentTool</b>: it is called like a function</p>
 </div>
 
 <div class="col code-sm">
@@ -464,7 +533,7 @@ def make_tech() -> Agent:
 </div>
 
 <!--
-Section 3: composing agents. In v3, helpdesk becomes a coordinator with no tools of its own. billing gets lookup_order, and tech gets the help articles over MCP. Each specialist is built by a function, because an agent can have only one parent. The coordinator's model picks a specialist by reading each one's description, so descriptions are routing prompts: a vague one sends messages to the wrong place. sub_agents=[make_billing(), make_tech()] wires them in: the coordinator's model transfers control and the specialist takes over the conversation. The alternative is tools=[AgentTool(...)]: the coordinator calls the specialist like a function and gets the answer back. We'll compare the two in a moment.
+In v3, helpdesk becomes a coordinator with no tools of its own. billing gets lookup_order, and tech gets the help articles over MCP. Each specialist is built by a function, because an agent can have only one parent. The coordinator's model picks a specialist by reading each one's description, so descriptions are routing prompts: a vague one sends messages to the wrong place. sub_agents=[make_billing(), make_tech()] wires them in: the coordinator's model transfers control and the specialist takes over the conversation. The alternative is tools=[AgentTool(...)]: the coordinator calls the specialist like a function and gets the answer back. We'll compare the two in a moment.
 
 LLM routing can loop. With real Gemini, "How to check the product catalog?" bounced between helpdesk and tech until the rate limit hit: tech had no article and no fallback answer, so it transferred the question back, and helpdesk was told never to answer itself, so it sent it straight back. The fix, in v3 to v5: give every agent a way to finish (tech says it has no article and suggests contacting support; helpdesk may answer briefly when no specialist fits, or one sent the question back) and set disallow_transfer_to_parent=True on the specialists. Lesson: every agent in a transfer tree needs an exit.
 -->
