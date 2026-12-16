@@ -9,7 +9,7 @@
     "export:pptx": "slidev export --format pptx"
   },
   "dependencies": {
-    "@slidev/cli": "^53.2.1",
+    "@slidev/cli": "^53.3.0",
     "@slidev/theme-default": "^0.25.0"
   },
   "devDependencies": {
