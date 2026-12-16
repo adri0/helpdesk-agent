@@ -19,6 +19,7 @@ import asyncio
 import json
 import os
 import re
+import sys
 from typing import AsyncGenerator
 
 from dotenv import load_dotenv
@@ -58,7 +59,7 @@ class ScriptedLlm(BaseLlm):
     ) -> AsyncGenerator[LlmResponse, None]:
         # The instruction ADK sent, after filling in {user:language?} from state.
         instruction = str(llm_request.config.system_instruction or "")
-        known = re.search(r"preferred language is: (\w+)\.", instruction)
+        known = re.search(r"chosen language for every reply: (\w+)\.", instruction)
         tag = f"[in {known.group(1)}] " if known else ""  # a fake model can't translate
         last = llm_request.contents[-1].parts[0]
         if last.function_response:
@@ -146,32 +147,57 @@ def use_scripted_models(agent: Agent) -> None:
         use_scripted_models(sub_agent)
 
 
+# Colours for a terminal; plain text when the output is piped or NO_COLOR is set.
+COLOUR = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
+BOLD, DIM, RED, GREEN, YELLOW, MAGENTA, CYAN = "1", "2", "31", "32", "33", "35", "36"
+
+
+def paint(text: str, *codes: str) -> str:
+    return f"\033[{';'.join(codes)}m{text}\033[0m" if COLOUR else text
+
+
+def label(name: str, *codes: str) -> str:
+    """A part's label, in cyan and padded so the values line up."""
+    return paint(f"{name:<14}", *(codes or (CYAN,)))
+
+
+def said(who: str, text: str) -> str:
+    """A message someone wrote, in green."""
+    return f"{paint(who + ':', BOLD, GREEN)} {paint(text, GREEN)}"
+
+
+def header(n: int, **fields: str) -> str:
+    """An Event's first line: its number in yellow, then where it comes from."""
+    return paint(f"Event {n}", BOLD, YELLOW) + "".join(
+        f"{paint(' · ' + key + '=', DIM)}{paint(value, MAGENTA)}" for key, value in fields.items())
+
+
 def describe(event) -> str:
     """One readable line per part of an Event."""
     lines = []
     for part in (event.content.parts if event.content else []) or []:
         if part.function_call and part.function_call.name == "adk_request_input":
-            lines.append("PAUSED        waiting for the customer to confirm")
+            lines.append(f"{label('PAUSED', BOLD, RED)}waiting for the customer to confirm")
         elif part.function_call:
-            lines.append(f"tool call     {part.function_call.name}"
+            lines.append(f"{label('tool call')}{paint(part.function_call.name, BOLD)}"
                          f"({json.dumps(dict(part.function_call.args))})")
         elif part.function_response and part.function_response.name == "load_memory":
             memories = part.function_response.response["result"].memories
             texts = [" ".join(p.text for p in m.content.parts if p.text) for m in memories]
-            lines.append(f"tool result   {len(memories)} memories, e.g. {texts[-1][:60]!r}"
-                         if texts else "tool result   no memories")
+            lines.append(f"{label('tool result')}{len(memories)} memories, e.g. {texts[-1][:60]!r}"
+                         if texts else f"{label('tool result')}no memories")
         elif part.function_response:
-            lines.append(f"tool result   {_json(part.function_response.response)[:90]}")
+            lines.append(f"{label('tool result')}{_json(part.function_response.response)[:90]}")
         elif part.text:
-            lines.append(f"text          {part.text.strip()[:110]}")
+            lines.append(f"{label('text')}{paint(part.text.strip()[:110], GREEN)}")
     if event.actions and event.actions.route:
-        lines.append(f"route         {event.actions.route}")
+        lines.append(f"{label('route')}{paint(event.actions.route, BOLD)}")
     if event.actions and event.actions.transfer_to_agent:
-        lines.append(f"transfer      → {event.actions.transfer_to_agent}")
+        lines.append(f"{label('transfer')}→ {paint(event.actions.transfer_to_agent, MAGENTA)}")
     if event.actions and event.actions.state_delta:
-        lines.append(f"state_delta   {json.dumps(event.actions.state_delta)[:100]}")
+        lines.append(f"{label('state_delta')}{json.dumps(event.actions.state_delta)[:100]}")
     if not lines and event.output is not None:
-        lines.append(f"output        {json.dumps(event.output)[:100]}")
+        lines.append(f"{label('output')}{json.dumps(event.output)[:100]}")
     return "\n".join(f"  {l}" for l in lines)
 
 
@@ -185,7 +211,7 @@ async def run(runner: Runner, session_id: str, message: types.Content, counter: 
             continue  # skip bookkeeping events with nothing to show
         counter[0] += 1
         node = event.node_info.path.split("/")[-1].split("@")[0] if event.node_info else "-"
-        print(f"Event {counter[0]} · node={node} · author={event.author}")
+        print(f"\n{header(counter[0], node=node, author=event.author)}")
         print(body)
 
 
@@ -208,19 +234,20 @@ async def ask(runner, sessions, message: str, confirm_answer: str | None) -> Non
     session = await sessions.create_session(app_name="helpdesk", user_id="customer-1")
     # A new session already holds the customer's user: state from earlier ones.
     known = {k: v for k, v in session.state.items() if k.startswith("user:")}
-    print(f"\n=== new session · state at start: {json.dumps(known)}")
-    print(f"USER: {message}")
+    print(f"\n{paint('=== new session', BOLD, CYAN)}"
+          f"{paint(' · state at start: ', DIM)}{json.dumps(known)}")
+    print(said("USER", message))
     counter = [0]
     await run(runner, session.id,
               types.Content(role="user", parts=[types.Part(text=message)]), counter)
     call = await pending_confirmation(sessions, session.id)
     if call is None:
         return
-    print(f"\n  HELPDESK: {call.args['message']}")
-    answer = confirm_answer or input("  USER: ")
+    print(f"\n  {said('HELPDESK', call.args['message'])}")
+    answer = confirm_answer or input(f"  {paint('USER:', BOLD, GREEN)} ")
     if confirm_answer:
-        print(f"  USER: {answer}")
-    print("  (the answer resumes the paused workflow in the same session)\n")
+        print(f"  {said('USER', answer)}")
+    print(paint("  (the answer resumes the paused workflow in the same session)", DIM))
     reply = types.Content(role="user", parts=[types.Part(function_response=types.FunctionResponse(
         id=call.id, name=call.name, response={"result": answer}))])
     await run(runner, session.id, reply, counter)

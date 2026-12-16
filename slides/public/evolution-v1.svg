@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 220" role="img" aria-label="v1: one agent with an order tool.">
+<!-- The v1 column of helpdesk-evolution.svg (repo root), recoloured for the dark deck. -->
+  <style>
+text{font:13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:rgba(255,255,255,.87)}
+.v{font-size:18px;font-weight:600}.s{fill:rgba(255,255,255,.6)}
+.b{fill:none;stroke:rgba(255,255,255,.55);stroke-width:1.3}.n{fill:rgba(255,79,0,.08);stroke:#ff4f00;stroke-width:1.8}
+.l{stroke:rgba(255,255,255,.55);stroke-width:1.2}
+</style>
+  <text class="v" x="80" y="24" text-anchor="middle">v1</text>
+  <rect class="b" x="20" y="70" width="120" height="40" rx="6"/><text x="80" y="95" text-anchor="middle">agent</text>
+  <line class="l" x1="80" y1="110" x2="80" y2="140"/>
+  <rect class="b" x="20" y="140" width="120" height="40" rx="6"/><text x="80" y="165" text-anchor="middle">order tool</text>
+  <text class="s" x="80" y="210" text-anchor="middle">one agent</text>
+</svg>

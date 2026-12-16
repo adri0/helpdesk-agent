@@ -2,11 +2,11 @@
 
 from google.adk import Agent
 
-from .tools import lookup_order
+from helpdesk.tools import lookup_order
 
 root_agent = Agent(
     name="helpdesk",
-    model="gemini-3.5-flash",
+    model="gemini-3.5-flash-lite",
     description="Answers customer questions about their orders.",
     instruction=(
         "You are the helpdesk of an online shop. "

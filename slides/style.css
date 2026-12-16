@@ -1,0 +1,219 @@
+/*
+ * Minimal dark style on top of Slidev's default theme: plain headings, thin
+ * outlined boxes with a faint tint, "→" for key lines, and a quick fade.
+ */
+:root {
+  --muted: rgba(255, 255, 255, 0.6);
+  --line: rgba(255, 255, 255, 0.18);
+  --sky: #38bdf8;
+  --lime: #a3e635;
+  --amber: #facc15;
+}
+
+/* slide transition: a short cross-fade */
+.quick-fade-enter-active,
+.quick-fade-leave-active { transition: opacity 0.1s linear; }
+.quick-fade-enter-active { transition-delay: 0.1s; }
+.quick-fade-enter-from,
+.quick-fade-leave-to { opacity: 0; }
+
+.slidev-layout p { margin: 0 !important; }
+.slidev-layout h3 { font-size: 1.05rem; font-weight: 600; margin: 0; line-height: 1.3; }
+.slidev-layout:not(.cover) h1 { font-size: 1.9rem; line-height: 1.2; margin-bottom: 1.25rem; }
+
+/* small helpers */
+.small, .rmin, .src { font-size: 0.75rem; color: var(--muted); }
+.slidev-layout .src { font-family: var(--slidev-code-font-family, monospace); margin-top: 0.4rem !important; }
+.slidev-layout .lede { margin-top: 1.25rem !important; }
+.slidev-layout .cards3 + .small, .slidev-layout .tbl + .small { margin-top: 0.75rem !important; }
+.flow + .lst { margin-top: 1.25rem; }
+.lede::before { content: "→ "; }
+.dkl { color: var(--muted); }
+
+/* code */
+.slidev-layout .slidev-code-wrapper { margin: 0; min-width: 0; }
+.code-sm { --slidev-code-font-size: 11px; --slidev-code-line-height: 16px; }
+.code-lg { --slidev-code-font-size: 14px; --slidev-code-line-height: 21px; }
+/* long traces (a blank line between Events): a little less line height to fit the slide */
+.code-sm.code-tall { --slidev-code-line-height: 14px; --prism-line-height: 14px; }
+
+/* layouts */
+.two { display: grid; grid-template-columns: 17rem 1fr; gap: 1.75rem; align-items: start; }
+.two.widecode { grid-template-columns: 15rem 1fr; }
+.twoeq { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: start; }
+.twoeq.wideleft { grid-template-columns: 1.25fr 1fr; }
+.col { display: flex; flex-direction: column; gap: 0.45rem; min-width: 0; }
+.col > h3 { margin-bottom: 0.25rem; }
+
+/* key points: a plain bullet list look */
+.pt { position: relative; padding-left: 1.1rem; font-size: 0.95rem; line-height: 1.35 !important; }
+.pt::before { content: "•"; position: absolute; left: 0.2rem; color: var(--muted); }
+/* bullets that follow the code highlight on click: the current one lit, the others dimmed */
+.pt.step { transition: opacity 0.2s, color 0.2s; }
+.pt.step.off { opacity: 0.4; }
+.pt.step.on b { color: var(--sky); }
+.pt.step.on::before { color: var(--sky); }
+.card.step { transition: opacity 0.2s, border-color 0.2s; }
+.card.step.off { opacity: 0.4; }
+.card.step.on { border-color: var(--sky); }
+.card.step.on h3 { color: var(--sky); }
+
+/* boxes: thin outline, faint tint */
+.cards2, .cards3, .cards4, .specgrid { display: grid; gap: 0.9rem; margin-top: 0.5rem; }
+.cards2 { grid-template-columns: 1fr 1fr; }
+.cards3 { grid-template-columns: 1fr 1fr 1fr; }
+.cards4, .specgrid { grid-template-columns: 1fr 1fr 1fr 1fr; }
+.card, .mini {
+  border: 2px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 0.5rem;
+  padding: 0.8rem 1rem;
+  display: flex; flex-direction: column; gap: 0.3rem;
+}
+.cbody { font-size: 0.8rem; line-height: 1.4; color: var(--muted); }
+.big4 { gap: 1.2rem; }
+.big4 .card { aspect-ratio: 1; padding: 1.2rem 1.2rem; gap: 0.7rem; }
+.big4 .card h3 { font-size: 1.35rem; }
+.big4 .cbody { font-size: 1.05rem; }
+.slidev-layout .prodline { margin-top: 1.6rem !important; }
+.slidev-layout .lede.tight { margin-top: 0.6rem !important; }
+.card .eyebrow { font-size: 0.7rem; color: var(--muted); }
+
+/* cover */
+.cover-by { margin-top: 2rem; font-size: 0.85rem; color: var(--muted); }
+
+/* roadmap */
+.road { display: flex; flex-direction: column; }
+.rrow { display: flex; align-items: baseline; gap: 1.2rem; padding: 0.55rem 0; border-top: 1px solid var(--line); }
+.rnum { font-family: var(--slidev-code-font-family, monospace); color: var(--sky); width: 2rem; }
+.rtxt { flex: 1; }
+.rver { width: 40%; font-size: 0.8rem; color: var(--muted); line-height: 1.35 !important; }
+.rver b { color: var(--sky); font-weight: 600; }
+
+/* flow diagrams */
+.flow { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.5rem; }
+.node {
+  border: 2px solid var(--line); border-radius: 0.5rem; padding: 0.55rem 0.8rem;
+  font-size: 0.85rem; text-align: center; line-height: 1.3;
+}
+.node.llm, .node.acc { border-color: var(--sky); background: rgba(56, 189, 248, 0.06); }
+.arr::before { content: "→"; color: var(--muted); font-size: 1.1rem; }
+.slidev-layout .loopnote { margin-top: 1rem !important; color: var(--sky); }
+
+/* spectrum */
+.spec { display: flex; flex-direction: column; gap: 0.5rem; }
+.specbar { height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--sky), var(--amber)); }
+.speclabels { display: flex; justify-content: space-between; }
+.speclabels p { font-size: 0.75rem; color: var(--muted); }
+
+/* stats */
+.stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.5rem; margin-top: 1.5rem; }
+.stat { display: flex; flex-direction: column; gap: 0.4rem; }
+.big { font-size: 3rem; font-weight: 700; line-height: 1; color: var(--sky); }
+.statl { font-size: 0.8rem; color: var(--muted); line-height: 1.4; }
+
+/* events */
+.evlist { display: flex; flex-direction: column; gap: 0.4rem; }
+.ev {
+  font-family: var(--slidev-code-font-family, monospace); font-size: 0.7rem;
+  padding: 0.3rem 0.55rem; white-space: nowrap; border: 1px solid var(--line); border-radius: 0.35rem;
+}
+.evm { border-color: var(--sky); }
+
+/* tables (the theme draws the lines) */
+.tbl { font-size: 0.8rem; margin-top: 0.5rem; }
+.hooktbl th { font-size: 0.95rem; }
+
+
+/* framework tags */
+.tag { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; align-self: flex-start; margin-bottom: 0.25rem; }
+.tadk { color: var(--sky); }
+.tlg { color: var(--amber); }
+.card:has(.tadk) { border-color: rgba(56, 189, 248, 0.6); background: rgba(56, 189, 248, 0.04); }
+.card:has(.tlg) { border-color: rgba(250, 204, 21, 0.6); background: rgba(250, 204, 21, 0.04); }
+.lst { margin: 0; font-size: 0.9rem; }
+
+/* others */
+.others { display: flex; flex-direction: column; }
+.orow { display: grid; grid-template-columns: 15rem 1fr; gap: 1rem; padding: 0.7rem 0; border-top: 1px solid var(--line); align-items: baseline; }
+.oname { font-weight: 600; }
+.odesc { color: var(--muted); }
+
+/* takeaways */
+.tk { display: flex; flex-direction: column; gap: 1rem; margin-top: 0.5rem; }
+.tkrow { display: flex; gap: 1rem; align-items: baseline; }
+.tknum { color: var(--sky); font-family: var(--slidev-code-font-family, monospace); }
+.tktxt { font-size: 1.25rem; line-height: 1.35; }
+
+/* Q&A */
+.srcs { display: flex; flex-direction: column; gap: 0.2rem; margin-top: 1.5rem; text-align: center; }
+.srcs p { font-size: 0.8rem; color: var(--muted); }
+
+/* v4 workflow graph: LLM nodes blue, code grey, person yellow */
+.slidev-layout .legend { font-size: 0.65rem; color: var(--muted); margin-top: 0.15rem !important; }
+.k-llm { color: var(--sky); }
+.k-code { color: rgba(255, 255, 255, 0.45); }
+.k-human { color: var(--amber); }
+.card.accent-card, .card.llm-card { border-color: rgba(56, 189, 248, 0.6); background: rgba(56, 189, 248, 0.04); }
+.card.human-card { border-color: rgba(250, 204, 21, 0.6); background: rgba(250, 204, 21, 0.04); }
+.card .tag:not(.tadk):not(.tlg) { color: var(--muted); }
+.tbl.policy { font-size: 0.72rem; margin-top: 0.6rem; }
+.tbl.policy td, .tbl.policy th { padding: 0.18rem 0.45rem; }
+
+/* ADK identity (Google colours, from the ADK logo) */
+.adkwhat { grid-template-columns: 1fr 1.6fr; align-items: center; margin-top: 1rem; }
+.adkpts { gap: 0.7rem; }
+.adkpts .pt { font-size: 1.15rem; }
+.adkpts .pt:nth-child(4n+1)::before { color: #4285f4; }
+.adkpts .pt:nth-child(4n+2)::before { color: #34a853; }
+.adkpts .pt:nth-child(4n+3)::before { color: #fbbc04; }
+.adkpts .pt:nth-child(4n)::before { color: #ea4335; }
+.adkid { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; }
+.adkid img { width: 11rem; height: 11rem; }
+.gbar { display: flex; width: 11rem; height: 0.3rem; border-radius: 0.15rem; overflow: hidden; }
+.gbar span { flex: 1; }
+.gbar span:nth-child(1) { background: #4285f4; }
+.gbar span:nth-child(2) { background: #34a853; }
+.gbar span:nth-child(3) { background: #fbbc04; }
+.gbar span:nth-child(4) { background: #ea4335; }
+
+/* evolution sketch: one version's column of helpdesk-evolution.svg, on the v1 and v2 intro slides */
+.slidev-layout img.evo { height: 16rem; align-self: center; }
+.evointro { grid-template-columns: auto 1fr; gap: 2.5rem; align-items: center; margin-top: 1.5rem; }
+.evointro .pt { font-size: 1.15rem; }
+.slidev-layout .evointro > .col { gap: 1rem; }
+/* top-aligned variant (v3 slide, where the bullets run taller than the diagram): the diagram's
+   "v2"/"v3" label lines up with the first bullet; -0.5rem offsets the empty space above the label in the SVG */
+.evointro.top { align-items: start; }
+.evointro.top .beforeafter { margin-top: -0.5rem; }
+.slidev-layout .evointro h3.why { margin-top: 0.6rem; font-size: 1.15rem; color: var(--muted); }
+.beforeafter { display: flex; align-items: center; gap: 0.75rem; }
+.beforeafter .arr::before { font-size: 1.6rem; }
+/* v4's column runs taller (the workflow row): same scale as a 220-high column is 16rem * 262/220,
+   and top-aligned so the "v3"/"v4" labels line up */
+.slidev-layout img.evo.tall { height: 19.05rem; }
+.beforeafter:has(img.evo.tall) img.evo { align-self: flex-start; }
+.slidev-layout .evonew { font-size: 0.95rem; color: #ff4f00; font-weight: 600; }
+
+/* Last slide: links on the left, a QR code to the repo on the right */
+.qa { display: flex; align-items: center; justify-content: center; gap: 4rem; margin-top: 1.5rem; }
+.qa .srcs { margin-top: 0; text-align: left; }
+.qa .qr { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+.qa .qr img { width: 12rem; height: 12rem; border-radius: 6px; }
+.qa .qr figcaption { font-size: 0.75rem; color: var(--muted); font-family: var(--slidev-code-font-family, monospace); }
+
+/* v4-graph: the change_order workflow as a graph */
+.wf { margin-bottom: 0.6rem; }
+.wf svg { width: 100%; height: auto; display: block; }
+.wf text { font-family: var(--slidev-code-font-family, monospace); text-anchor: middle; }
+.wf .wf-t { font-size: 15px; fill: rgba(255, 255, 255, 0.92); }
+.wf .wf-l { font-size: 12px; fill: var(--muted); letter-spacing: 0.04em; }
+.wf .wf-title { font-size: 15px; fill: rgba(255, 255, 255, 0.92); text-anchor: start; }
+.wf .wf-sub { font-size: 13px; fill: var(--muted); text-anchor: start; }
+.wf .wf-frame { fill: rgba(255, 255, 255, 0.02); stroke: rgba(255, 255, 255, 0.3); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.wf .wf-llm { fill: rgba(56, 189, 248, 0.08); stroke: var(--sky); stroke-width: 2; }
+.wf .wf-code { fill: rgba(255, 255, 255, 0.03); stroke: rgba(255, 255, 255, 0.45); stroke-width: 2; }
+.wf .wf-human { fill: rgba(250, 204, 21, 0.08); stroke: var(--amber); stroke-width: 2; }
+.wf .wf-start { fill: rgba(255, 255, 255, 0.7); }
+.wf .wf-e { fill: none; stroke: rgba(255, 255, 255, 0.55); stroke-width: 1.5; }
+.wf .wf-head { fill: rgba(255, 255, 255, 0.7); }

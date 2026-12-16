@@ -41,10 +41,13 @@ USER: Where is my order A-1042?
 
 Event 1 · author=user
   text          Where is my order A-1042?
+
 Event 2 · author=helpdesk
   tool call     lookup_order({"order_id": "A-1042"})
+
 Event 3 · author=helpdesk
   tool result   {"order_id": "A-1042", "status": "shipped", "carrier": "DHL", "eta": "Dec 12", "total_eur": 59.9}
+
 Event 4 · author=helpdesk
   text          Good news: order A-1042 has shipped with DHL and should arrive by Dec 12.
   state_delta   {"last_reply": "Good news: order A-1042 has shipped with DHL and should arrive by Dec 12."}
