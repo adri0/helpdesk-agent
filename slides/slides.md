@@ -684,25 +684,26 @@ The comparison from the v3 README. sub_agents: control moves, the specialist ans
 routeAlias: v4-why
 ---
 
-# Cancels and returns change orders, so code decides the steps
+# v4, a new capability: cancels and returns, where code decides the steps
 
-<div class="twoeq">
-<div class="card">
-<p class="tag">LLMs keep</p>
-<h3>Working out what the customer wants</h3>
-<p class="cbody">The v3 team stays the root: the coordinator routes, billing picks a tool and writes the reply.</p>
+<div class="twoeq evointro top">
+<div class="beforeafter">
+<img class="evo" src="/evolution-v3.svg" alt="Before, v3: a coordinator with billing and tech specialists">
+<div class="arr"></div>
+<img class="evo tall" src="/evolution-v4.svg" alt="After, v4: billing gets a workflow tool, new part in orange">
 </div>
-<div class="card accent-card">
-<p class="tag tadk">Code takes</p>
-<h3>Changing the order</h3>
-<p class="cbody">billing gets one new tool, <code>change_order</code>, which is a Workflow: code applies the policy, the customer confirms, then the order is cancelled or a return starts.</p>
+<div class="col">
+<p class="pt"><b>change_order</b>: billing's new tool is a Workflow. Code applies the policy, the customer confirms, then the order is cancelled or a return starts</p>
+<p class="pt"><b>The v3 team stays</b>: the coordinator routes, billing picks a tool and writes the reply</p>
+<h3 class="why">Why a workflow?</h3>
+<p class="pt"><b>Real changes</b>: cancels and returns change orders and move money, so the steps always run in the same order</p>
+<p class="pt"><b>Policy in code</b>: what's allowed can't be talked around by a prompt</p>
+<p class="pt"><b>Refunds follow</b>: from a cancel (now) or a return (once the item is back), never asked for directly</p>
 </div>
 </div>
-
-<p class="lede">Refunds are never asked for directly: they follow from a cancel (now) or a return (once the item is back).</p>
 
 <!--
-Section 3, part 2. Cancelling an order or starting a return changes real orders and moves money, so those steps must always run in the same order and follow the shop's rules. v4 keeps the v3 team exactly as it was and gives billing one new tool, change_order, which is a Workflow. The LLMs still decide what the customer wants: coordinator, then billing, then which tool. Inside the workflow, code decides what's allowed and the customer confirms. Customers never ask for a refund directly: it follows from a cancellation, immediately, or from a return, once the item reaches the warehouse.
+Section 3, part 2. Before and after: on the left, v3 as we left it, the coordinator with billing and tech; on the right, v4, with the new part in orange. The team is exactly as it was, and billing gets one new tool, change_order, which is a Workflow. Why? Cancelling an order or starting a return changes real orders and moves money, so those steps must always run in the same order and follow the shop's rules. The LLMs still decide what the customer wants: coordinator, then billing, then which tool. Inside the workflow, code decides what's allowed and the customer confirms. Customers never ask for a refund directly: it follows from a cancellation, immediately, or from a return, once the item reaches the warehouse.
 -->
 
 ---
@@ -752,26 +753,32 @@ routeAlias: v4-nodes
 
 <div class="code-sm">
 
-```python {*|1|2-7|11-12|14-15}
+```python {*|3|5-6|1,8-18|20-21}
+RETURN_WINDOW_DAYS = 14
+...
 def check_order(ctx: Context, node_input: OrderChange):
-    """The shop's policy, in code: what can happen depends on the order status.
-
-    - processing: it can be cancelled, and the refund is automatic
-    - delivered within 14 days: a return can be started
-    - shipped (in transit), or delivered longer ago: not possible
-    """
-    order_id = node_input.order_id.strip().upper()
-    order = ORDERS.get(order_id)
     ...
     if order["status"] == "processing":
         change = {"action": "cancel", "order_id": order_id, "amount_eur": order["total_eur"]}
+    ...
+    elif order["status"] == "delivered":
+        days = (date.today() - date.fromisoformat(order["delivered_on"])).days
+        if days > RETURN_WINDOW_DAYS:
+            return _not_possible(
+                f"Order {order_id} was delivered {days} days ago, so the "
+                f"{RETURN_WINDOW_DAYS}-day return window has closed."
+            )
+        change = {
+            "action": "return",
+            ...
+        }
     ...
     ctx.state["order_change"] = change  # shared with the nodes after the confirmation
     return Event(route="POSSIBLE", output=change)
 ```
 
 </div>
-<p class="src">v4/helpdesk/change_order.py</p>
+<p class="src">v4/helpdesk/tools.py and change_order.py</p>
 
 <div class="cards3">
 <div class="card"><h3>A type hint converts the input</h3><p class="cbody">The tool's arguments arrive as <code>node_input: OrderChange</code></p></div>
@@ -780,7 +787,7 @@ def check_order(ctx: Context, node_input: OrderChange):
 </div>
 
 <!--
-The code steps live in change_order.py as ordinary functions. check_order receives the tool's arguments; because of the type hint they arrive as an OrderChange. The docstring is the shop's policy, and the body is the same policy in code: a processing order can be cancelled with an immediate refund; an order in transit can't be changed yet; a delivered order can be returned within 14 days; after that the window is closed. The action and the amount are decided here, not by the LLM, and saved in ctx.state for the nodes after the customer's confirmation. It returns an Event whose route picks the edge and whose output becomes the next node's node_input. Sample orders: A-1043 is processing, A-1044 is in transit, A-1042 was delivered 6 days ago.
+The code steps live in change_order.py as ordinary functions. check_order receives the tool's arguments; because of the type hint they arrive as an OrderChange. The body is the shop's policy in code: a processing order can be cancelled with an immediate refund; an order in transit can't be changed yet; a delivered order can be returned within 14 days, RETURN_WINDOW_DAYS, counted from the delivery date; after that check_order takes the NOT_POSSIBLE route with the reason. The action and the amount are decided here, not by the LLM, and saved in ctx.state for the nodes after the customer's confirmation. It returns an Event whose route picks the edge and whose output becomes the next node's node_input. Sample orders: A-1043 is processing, A-1044 is in transit, A-1042 was delivered 6 days ago.
 -->
 
 ---

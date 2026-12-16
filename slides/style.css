@@ -197,4 +197,8 @@
 .slidev-layout .evointro h3.why { margin-top: 0.6rem; font-size: 1.15rem; color: var(--muted); }
 .beforeafter { display: flex; align-items: center; gap: 0.75rem; }
 .beforeafter .arr::before { font-size: 1.6rem; }
+/* v4's column runs taller (the workflow row): same scale as a 220-high column is 16rem * 262/220,
+   and top-aligned so the "v3"/"v4" labels line up */
+.slidev-layout img.evo.tall { height: 19.05rem; }
+.beforeafter:has(img.evo.tall) img.evo { align-self: flex-start; }
 .slidev-layout .evonew { font-size: 0.95rem; color: #ff4f00; font-weight: 600; }
