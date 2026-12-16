@@ -55,19 +55,25 @@ With `sub_agents`, control moves: the author changes from `helpdesk` to `billing
 
 ```
 USER: Where is my order A-1042?
+
 Event 1 · author=user
   text          Where is my order A-1042?
+
 Event 2 · author=helpdesk
   tool call     transfer_to_agent({"agent_name": "billing"})
 [tool_audit] helpdesk → transfer_to_agent({"agent_name": "billing"})
+
 Event 3 · author=helpdesk
   tool result   {"result": null}
   transfer      → billing
+
 Event 4 · author=billing
   tool call     lookup_order({"order_id": "A-1042"})
 [tool_audit] billing → lookup_order({"order_id": "A-1042"})
+
 Event 5 · author=billing
   tool result   {"order_id": "A-1042", "status": "shipped", ...}
+
 Event 6 · author=billing
   text          Order A-1042 has shipped and should arrive by Dec 12.
 ```
@@ -76,14 +82,18 @@ With `AgentTool`, control comes back: `helpdesk` calls `billing` like a function
 
 ```
 USER: Where is my order A-1042?
+
 Event 1 · author=user
   text          Where is my order A-1042?
+
 Event 2 · author=helpdesk
   tool call     billing({"request": "Where is my order A-1042?"})
 [tool_audit] helpdesk → billing({"request": "Where is my order A-1042?"})
 [tool_audit] billing → lookup_order({"order_id": "A-1042"})
+
 Event 3 · author=helpdesk
   tool result   {"result": "Order A-1042 has shipped and should arrive by Dec 12."}
+
 Event 4 · author=helpdesk
   text          Order A-1042 has shipped and should arrive by Dec 12.
 ```

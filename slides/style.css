@@ -34,6 +34,8 @@
 .slidev-layout .slidev-code-wrapper { margin: 0; min-width: 0; }
 .code-sm { --slidev-code-font-size: 11px; --slidev-code-line-height: 16px; }
 .code-lg { --slidev-code-font-size: 14px; --slidev-code-line-height: 21px; }
+/* long traces (a blank line between Events): a little less line height to fit the slide */
+.code-sm.code-tall { --slidev-code-line-height: 14px; --prism-line-height: 14px; }
 
 /* layouts */
 .two { display: grid; grid-template-columns: 17rem 1fr; gap: 1.75rem; align-items: start; }

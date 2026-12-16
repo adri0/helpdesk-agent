@@ -191,15 +191,18 @@ routeAlias: events
 
 <div class="code-sm">
 
-```text {*|3-4|5-6|7-8|9-11}
+```trace {*|3-4|6-7|9-10|12-14}
 USER: Where is my order A-1042?
 
 Event 1 · author=user
   text          Where is my order A-1042?
+
 Event 2 · author=helpdesk
   tool call     lookup_order({"order_id": "A-1042"})
+
 Event 3 · author=helpdesk
   tool result   {"order_id": "A-1042", "status": "shipped", "carrier": "DHL", "eta": "Dec 12", "total_eur": 59.9}
+
 Event 4 · author=helpdesk
   text          Good news: order A-1042 has shipped with DHL and should arrive by Dec 12.
   state_delta   {"last_reply": "Good news: order A-1042 has shipped with DHL and should arrive by Dec 12."}
@@ -341,15 +344,19 @@ routeAlias: mcp-trace
 
 <div class="code-sm">
 
-```text {*|4-6|7-8|9-10}
+```trace {*|6-8|10-11|13-14}
 USER: How do I change my delivery address?
+
 Event 1 · author=user
   text          How do I change my delivery address?
+
 Event 2 · author=helpdesk
   tool call     search_help_articles({"query": "How do I change my delivery address?"})
-  [tool_audit] helpdesk → search_help_articles({"query": ...})
+[tool_audit] helpdesk → search_help_articles({"query": ...})
+
 Event 3 · author=helpdesk
   tool result   {"content": [{"type": "text", "text": "{\n  \"title\": \"Changing your delivery address\", ...
+
 Event 4 · author=helpdesk
   text          You can change the address until the order ships: open My orders, pick the order and choose Edit address.
 ```
@@ -508,23 +515,29 @@ routeAlias: trace-subagents
 
 # With sub_agents, control moves to billing
 
-<div class="code-sm">
+<div class="code-sm code-tall">
 
-```text {*|3-4|5-8|9-14}
+```trace {*|3-4|6-12|14-22}
 USER: Where is my order A-1042?
+
 Event 1 · author=user
   text          Where is my order A-1042?
+
 Event 2 · author=helpdesk
   tool call     transfer_to_agent({"agent_name": "billing"})
 [tool_audit] helpdesk → transfer_to_agent({"agent_name": "billing"})
+
 Event 3 · author=helpdesk
   tool result   {"result": null}
   transfer      → billing
+
 Event 4 · author=billing
   tool call     lookup_order({"order_id": "A-1042"})
 [tool_audit] billing → lookup_order({"order_id": "A-1042"})
+
 Event 5 · author=billing
   tool result   {"order_id": "A-1042", "status": "shipped", ...}
+
 Event 6 · author=billing
   text          Order A-1042 has shipped and should arrive by Dec 12.
 ```
@@ -546,16 +559,20 @@ routeAlias: trace-agenttool
 
 <div class="code-sm">
 
-```text {*|3-5|6|7-10}
+```trace {*|6-8|9|11-15}
 USER: Where is my order A-1042?
+
 Event 1 · author=user
   text          Where is my order A-1042?
+
 Event 2 · author=helpdesk
   tool call     billing({"request": "Where is my order A-1042?"})
 [tool_audit] helpdesk → billing({"request": "Where is my order A-1042?"})
 [tool_audit] billing → lookup_order({"order_id": "A-1042"})
+
 Event 3 · author=helpdesk
   tool result   {"result": "Order A-1042 has shipped and should arrive by Dec 12."}
+
 Event 4 · author=helpdesk
   text          Order A-1042 has shipped and should arrive by Dec 12.
 ```
@@ -741,27 +758,32 @@ routeAlias: v4-trace
 
 # The pause and the resume, in the trace
 
-<div class="code-sm">
+<div class="code-sm code-tall">
 
-```text {*|1-2|3-5|6-7|10-13|14-17}
+```trace {*|1-2|4-6|8-9|11-13|15-19|21-25}
 Event 3 · node=billing · author=billing
   tool call     change_order({"order_id": "A-1043", "action": "cancel"})
+
 Event 4 · node=check_order · author=change_order
   route         POSSIBLE
   state_delta   {"order_change": {"action": "cancel", "order_id": "A-1043", "amount_eur": 120.0}}
+
 Event 5 · node=confirm · author=change_order
   PAUSED        waiting for the customer to confirm
 
   USER: yes
   (the answer resumes the paused workflow in the same session)
-
 [tool_audit] billing → change_order({"order_id": "A-1043", "action": "cancel"})
+
 Event 6 · node=apply_change · author=change_order
   state_delta   {"order_change_status": "cancelled"}
+
 Event 7 · node=report · author=change_order
   output        {"outcome": "done", "action": "cancelled", "order_id": "A-1043", "refund_eur": 120.0}
+
 Event 8 · node=billing · author=billing
   tool result   {"outcome": "done", "action": "cancelled", "order_id": "A-1043", "refund_eur": 120.0}
+
 Event 9 · node=billing · author=billing
   text          Done: order A-1043 is cancelled, and 120.00 EUR is on its way back to you.
 ```
@@ -867,7 +889,7 @@ LANGUAGE = (
 
 <div class="code-sm">
 
-```text
+```trace
 === new session · state at start: {"user:language": "Polish"}
 USER: Hi again, any news on the return for A-1042 from last time?
 ```
@@ -909,9 +931,10 @@ class SaveToMemoryPlugin(BasePlugin):
 
 <div class="code-sm">
 
-```text
+```trace
 Event 3 · node=billing · author=billing
   tool call     load_memory({"query": "A-1042"})
+
 Event 4 · node=billing · author=billing
   tool result   2 memories, e.g. '[in Polish] Your return R-A-1042 is open. Print your label a'
 ```
@@ -956,7 +979,7 @@ routeAlias: temp
 </div>
 <div class="col code-sm">
 
-```text
+```trace
 Event 7 · node=confirm · author=change_order
   PAUSED        waiting for the customer to confirm
 [tool_audit] 3 tool call(s) in this run

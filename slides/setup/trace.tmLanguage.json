@@ -1,0 +1,50 @@
+{
+  "name": "trace",
+  "scopeName": "source.trace",
+  "patterns": [
+    {
+      "comment": "USER: / HELPDESK: and what they wrote (bold green + green in trace.py)",
+      "match": "^(\\s*)(USER:|HELPDESK:)(.*)$",
+      "captures": { "2": { "name": "markup.heading.trace" }, "3": { "name": "string.trace" } }
+    },
+    {
+      "comment": "Event header: number in yellow, · key= dim, values magenta",
+      "begin": "^(Event \\d+)",
+      "beginCaptures": { "1": { "name": "entity.name.function.trace" } },
+      "end": "$",
+      "patterns": [
+        {
+          "match": "( · \\w+=)(\\S+)",
+          "captures": { "1": { "name": "comment.trace" }, "2": { "name": "constant.language.trace" } }
+        }
+      ]
+    },
+    {
+      "comment": "A text part: label in cyan, the message in green",
+      "match": "^(\\s+)(text)(\\s+)(.*)$",
+      "captures": { "2": { "name": "entity.name.tag.trace" }, "4": { "name": "string.trace" } }
+    },
+    {
+      "comment": "transfer → agent",
+      "match": "^(\\s+)(transfer)(\\s+→ )(\\w+)",
+      "captures": { "2": { "name": "entity.name.tag.trace" }, "4": { "name": "constant.language.trace" } }
+    },
+    {
+      "match": "^(\\s+)(tool call|tool result|state_delta|route|output)(?=\\s)",
+      "captures": { "2": { "name": "entity.name.tag.trace" } }
+    },
+    {
+      "match": "^(\\s+)(PAUSED)(?=\\s)",
+      "captures": { "2": { "name": "invalid.trace" } }
+    },
+    {
+      "comment": "=== new session · state at start: {...}",
+      "match": "^(=== new session)( · state at start: )",
+      "captures": { "1": { "name": "entity.name.tag.trace" }, "2": { "name": "comment.trace" } }
+    },
+    {
+      "match": "^\\s+\\(the answer resumes.*\\)$",
+      "name": "comment.trace"
+    }
+  ]
+}
