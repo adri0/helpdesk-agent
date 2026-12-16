@@ -242,7 +242,7 @@ The main message of section 1. One user message produces four Events: the user's
 routeAlias: runner
 ---
 
-# The Runner drives the loop and yields every Event
+# The Runner
 
 <div class="code-sm">
 
@@ -276,7 +276,7 @@ This is how trace.py runs the agent, and roughly what adk web and adk run do for
 routeAlias: tools
 ---
 
-# Any Python function can be a tool: the docstring becomes the schema
+# Tools
 
 <div class="two">
 <div class="col">
@@ -368,48 +368,9 @@ help_articles = McpToolset(
 ```
 
 </div>
-<p class="src">v2/helpdesk/tools.py and agent.py</p>
-
-<p class="pt">The server is a tiny local script that the agent starts over stdio: nothing is hosted</p>
-<p class="pt">A remote server only changes the connection params</p>
-<p class="pt">The agent then uses <b>search_help_articles</b> exactly like <b>lookup_order</b></p>
 
 <!--
 In ADK, an MCP server's tools plug in through McpToolset. help_articles is a toolset that starts a tiny local MCP server, help_articles_mcp.py, over stdio, and exposes its search_help_articles tool. Nothing is hosted; a remote server would only change the connection params. The change to agent.py is one line: help_articles joins lookup_order in the tools list. How to write an MCP server is not covered here; help_articles_mcp.py is in the repo for anyone curious. Note: ADK 2.16 installs MCP 2.x, where FastMCP is renamed MCPServer; many tutorials still show the 1.x name.
--->
-
----
-routeAlias: mcp-trace
----
-
-# Same shape as lookup_order: a tool call, then a result
-
-<div class="code-sm">
-
-```trace {*|6-8|10-11|13-14}
-USER: How do I change my delivery address?
-
-Event 1 · author=user
-  text          How do I change my delivery address?
-
-Event 2 · author=helpdesk
-  tool call     search_help_articles({"query": "How do I change my delivery address?"})
-[tool_audit] helpdesk → search_help_articles({"query": ...})
-
-Event 3 · author=helpdesk
-  tool result   {"content": [{"type": "text", "text": "{\n  \"title\": \"Changing your delivery address\", ...
-
-Event 4 · author=helpdesk
-  text          You can change the address until the order ships: open My orders, pick the order and choose Edit address.
-```
-
-</div>
-<p class="src">v2: python trace.py --offline</p>
-
-<p class="lede">The agent doesn’t care where a tool comes from. The MCP result is text, which the model reads like any other result.</p>
-
-<!--
-The trace for "How do I change my delivery address?". It's the same shape as the lookup_order trace from section 1: a tool call Event, then a tool result Event, then the answer. The MCP result comes back as MCP content, text, which the model reads like any other tool result. The [tool_audit] line comes from the plugin on the next slide.
 -->
 
 ---
@@ -544,8 +505,7 @@ routeAlias: transfer
 
 # Under the hood, a transfer is just a tool call
 
-<div class="twoeq wideleft">
-<div class="col code-sm">
+<div class="code-sm">
 <h3>What <code>tech</code>'s model sees</h3>
 
 ```text {*|1-3|5-9|11}
@@ -564,95 +524,49 @@ payments and refunds.
 
 <p class="src">added by ADK because of sub_agents=[billing, tech]</p>
 </div>
-<div class="col">
-<p class="pt">Every agent in the tree gets a <b>transfer_to_agent</b> tool and this generated prompt block</p>
-<p class="pt"><b>Targets</b>: its sub_agents, its parent and its peers, so <code>tech</code> can hand a billing question straight to <code>billing</code></p>
-<p class="pt"><b>Opt out</b>: disallow_transfer_to_parent, disallow_transfer_to_peers. v3 sets the first on both specialists, so <code>helpdesk</code> is not listed</p>
-<p class="pt"><b>AgentTool</b> adds none of this: the specialist is a plain tool with one <code>request</code> argument</p>
-</div>
-</div>
 
 <p class="lede">Descriptions are routing prompts: they are copied verbatim into other agents' prompts.</p>
 
 <!--
+- Every agent in the tree gets a transfer_to_agent tool and this generated prompt block.
+- Targets: its sub_agents, its parent and its peers, so tech can hand a billing question straight to billing.
+- Opt out: disallow_transfer_to_parent, disallow_transfer_to_peers. v3 sets the first on both specialists, so helpdesk is not listed.
+- AgentTool adds none of this: the specialist is a plain tool with one request argument.
+
 This is what sub_agents actually does. A transfer is not a special mechanism, it is a tool call. For every agent in the tree, ADK adds a transfer_to_agent tool and a generated block in the system prompt: the agent's own name and description, then the name and description of every agent it may transfer to. Those targets are its own sub_agents (tech has none), its parent (helpdesk, unless disallow_transfer_to_parent=True) and its peers (billing, unless disallow_transfer_to_peers=True). So tech can hand a billing question straight to billing: the tree is an LLM-driven graph, not a strict hierarchy. In v3 both specialists set disallow_transfer_to_parent=True, which is why helpdesk is missing from this list: that was part of the fix for the helpdesk and tech loop from the previous slide. Contrast with AgentTool: none of this is added; the specialist becomes a plain function tool whose description is the tool description, with one request argument, and it can't hand off to anyone. Source: ADK 2.16, flows/llm_flows/extensions/_agent_transfer.py.
 -->
 
 ---
-routeAlias: trace-subagents
+routeAlias: agent-tool
 ---
 
-# With sub_agents, control moves to billing
-
-<div class="code-sm code-tall">
-
-```trace {*|3-4|6-12|14-22}
-USER: Where is my order A-1042?
-
-Event 1 · author=user
-  text          Where is my order A-1042?
-
-Event 2 · author=helpdesk
-  tool call     transfer_to_agent({"agent_name": "billing"})
-[tool_audit] helpdesk → transfer_to_agent({"agent_name": "billing"})
-
-Event 3 · author=helpdesk
-  tool result   {"result": null}
-  transfer      → billing
-
-Event 4 · author=billing
-  tool call     lookup_order({"order_id": "A-1042"})
-[tool_audit] billing → lookup_order({"order_id": "A-1042"})
-
-Event 5 · author=billing
-  tool result   {"order_id": "A-1042", "status": "shipped", ...}
-
-Event 6 · author=billing
-  text          Order A-1042 has shipped and should arrive by Dec 12.
-```
-
-</div>
-<p class="src">v3: python trace.py --offline</p>
-
-<p class="lede">The author changes from helpdesk to billing, and billing answers. The next message goes straight to billing.</p>
-
-<!--
-The sub_agents trace. helpdesk's model calls transfer_to_agent, the tool from the previous slide, and from Event 4 on the author is billing: control has moved. billing calls lookup_order and answers the customer itself. The next message in the same session goes straight to billing, which is why the card-number guardrail is attached to every agent in v3. Cost: the order question now takes two model calls before lookup_order instead of one.
--->
-
----
-routeAlias: trace-agenttool
----
-
-# With AgentTool, control comes back to helpdesk
+# With AgentTool, specialists are called like functions
 
 <div class="code-sm">
 
-```trace {*|6-8|9|11-15}
-USER: Where is my order A-1042?
-
-Event 1 · author=user
-  text          Where is my order A-1042?
-
-Event 2 · author=helpdesk
-  tool call     billing({"request": "Where is my order A-1042?"})
-[tool_audit] helpdesk → billing({"request": "Where is my order A-1042?"})
-[tool_audit] billing → lookup_order({"order_id": "A-1042"})
-
-Event 3 · author=helpdesk
-  tool result   {"result": "Order A-1042 has shipped and should arrive by Dec 12."}
-
-Event 4 · author=helpdesk
-  text          Order A-1042 has shipped and should arrive by Dec 12.
+```python {*|1|6-10|11}
+from google.adk.tools.agent_tool import AgentTool
+...
+        return Agent(
+            name="helpdesk",
+            model=MODEL,
+            instruction=(
+                "You are the helpdesk of an online shop. Call the billing or "
+                "tech tool with the customer's request, then pass on its "
+                "answer to the customer."
+            ),
+            tools=[AgentTool(make_billing()), AgentTool(make_tech())],
+            before_model_callback=block_card_numbers,
+        )
 ```
 
 </div>
-<p class="src">v3: python trace.py --offline --agent-tool</p>
+<p class="src">v3/helpdesk/agent.py</p>
 
-<p class="lede">billing’s own tool call happens inside the tool: the plugin logs it, but the session’s events don’t show it.</p>
+<p class="lede">helpdesk calls billing with the customer’s request, gets its answer back as the tool result, and stays in charge.</p>
 
 <!--
-The same message with AgentTool. helpdesk calls billing like a function, with one request argument, and gets billing's answer back as the tool result. Then helpdesk answers the customer itself. billing's own lookup_order call happens inside the tool: the [tool_audit] plugin sees it, because plugins run for every agent, but it isn't in the session's event log. The next message goes to helpdesk again.
+The same specialists, wired the other way. Instead of sub_agents, helpdesk lists them in tools, each wrapped in AgentTool. To helpdesk's model, billing is now a plain function tool named billing, with the agent's description as the tool description and one request argument. The instruction changes too: call the tool, then pass on its answer. helpdesk gets billing's answer back as the tool result and replies to the customer itself, so the next message comes back to helpdesk. billing's own lookup_order call happens inside the tool: the tool-audit plugin still logs it, because plugins run for every agent, but it isn't in the session's event log. In v3 an environment variable switches between the two wirings: HELPDESK_AGENT_TOOL=1.
 -->
 
 ---
@@ -661,30 +575,32 @@ routeAlias: compare
 
 # sub_agents or AgentTool?
 
-<table class="tbl">
+<table class="tbl feat">
 <thead>
-<tr><th style="width:26%"></th><th style="width:37%">sub_agents=[billing, tech]</th><th style="width:37%">tools=[AgentTool(billing), …]</th></tr>
+<tr><th style="width:52%"></th><th style="width:24%">sub_agents</th><th style="width:24%">AgentTool</th></tr>
 </thead>
 <tbody>
-<tr><td>How it hands off</td><td>Its model calls transfer_to_agent</td><td>Its model calls the specialist like a function</td></tr>
-<tr><td>Who answers</td><td>The specialist</td><td>The coordinator, with the specialist’s answer</td></tr>
-<tr><td>The event log shows</td><td>Every step of the specialist</td><td>Only the call and its result</td></tr>
-<tr><td>Next message goes to</td><td>The specialist that took over</td><td>The coordinator again</td></tr>
-<tr><td>Use it when</td><td>A specialist should own the conversation</td><td>You need to combine or check results, or stay in control</td></tr>
+<tr><td>The specialist answers the customer</td><td class="yes">✓</td><td class="no">✗</td></tr>
+<tr><td>The specialist keeps the next message</td><td class="yes">✓</td><td class="no">✗</td></tr>
+<tr><td>The event log shows the specialist’s steps</td><td class="yes">✓</td><td class="no">✗</td></tr>
+<tr><td>A specialist can hand off to a peer</td><td class="yes">✓</td><td class="no">✗</td></tr>
+<tr><td>The coordinator stays in control</td><td class="no">✗</td><td class="yes">✓</td></tr>
+<tr><td>The coordinator can combine or check answers</td><td class="no">✗</td><td class="yes">✓</td></tr>
+<tr><td>The coordinator’s model picks by description</td><td class="yes">✓</td><td class="yes">✓</td></tr>
 </tbody>
 </table>
 
-<p class="lede">Either way, the coordinator’s model picks by reading descriptions.</p>
+<p class="lede">sub_agents when a specialist should own the conversation. AgentTool to combine, check or stay in control.</p>
 
 <!--
-The comparison from the v3 README. sub_agents: control moves, the specialist answers, the log shows everything it did, and it keeps the conversation. AgentTool: control comes back, the coordinator answers, the log shows only the call and result, and the coordinator handles the next message. Each handoff costs model calls, and ADK hints at context_cache_config with sub_agents, because each transfer swaps the system instruction and tools, so the prompt prefix changes. That cost is the motivation for v4: steps whose order is known move into a workflow.
+The comparison from the v3 README. sub_agents: control moves, the specialist answers, the log shows everything it did, and it keeps the conversation; it can also transfer to a peer, like tech handing a billing question to billing. AgentTool: control comes back, the coordinator answers, the log shows only the call and result, and the coordinator handles the next message. Each handoff costs model calls, and ADK hints at context_cache_config with sub_agents, because each transfer swaps the system instruction and tools, so the prompt prefix changes. That cost is the motivation for v4: steps whose order is known move into a workflow.
 -->
 
 ---
 routeAlias: v4-why
 ---
 
-# v4, a new capability: cancels and returns, where code decides the steps
+# v4: order return
 
 <div class="twoeq evointro top">
 <div class="beforeafter">
@@ -693,12 +609,10 @@ routeAlias: v4-why
 <img class="evo tall" src="/evolution-v4.svg" alt="After, v4: billing gets a workflow tool, new part in orange">
 </div>
 <div class="col">
-<p class="pt"><b>change_order</b>: billing's new tool is a Workflow. Code applies the policy, the customer confirms, then the order is cancelled or a return starts</p>
-<p class="pt"><b>The v3 team stays</b>: the coordinator routes, billing picks a tool and writes the reply</p>
+<p class="pt"><b>change_order</b>: billing's new tool is a workflow</p>
 <h3 class="why">Why a workflow?</h3>
 <p class="pt"><b>Real changes</b>: cancels and returns change orders and move money, so the steps always run in the same order</p>
 <p class="pt"><b>Policy in code</b>: what's allowed can't be talked around by a prompt</p>
-<p class="pt"><b>Refunds follow</b>: from a cancel (now) or a return (once the item is back), never asked for directly</p>
 </div>
 </div>
 
@@ -710,16 +624,12 @@ Section 3, part 2. Before and after: on the left, v3 as we left it, the coordina
 routeAlias: v4-graph
 ---
 
-# A workflow as a tool: four lines of edges
+# Workflow
 
 <div class="wf">
-<svg viewBox="0 0 1100 174" role="img" aria-label="billing calls the change_order workflow. Inside: START, check_order, then POSSIBLE goes to confirm, apply_change and report, while NOT_POSSIBLE goes straight to report. report's output goes back to billing, which writes the reply.">
+<svg viewBox="0 0 1100 104" role="img" aria-label="The change_order workflow: START, check_order, then POSSIBLE goes to confirm, apply_change and report, while NOT_POSSIBLE goes straight to report.">
 <defs><marker id="wfa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="wf-head"/></marker></defs>
-<rect class="wf-frame" x="140" y="6" width="740" height="162" rx="12"/>
-<text class="wf-title" x="160" y="32">change_order(order_id, action)</text>
-<text class="wf-sub" x="458" y="32">a Workflow, used as billing's tool</text>
-<rect class="wf-llm" x="0" y="62" width="100" height="40" rx="8"/><text class="wf-t" x="50" y="87">billing</text>
-<line class="wf-e" x1="100" y1="82" x2="166" y2="82" marker-end="url(#wfa)"/>
+<g transform="translate(43 -56)">
 <circle class="wf-start" cx="175" cy="82" r="7"/><text class="wf-l" x="175" y="112">START</text>
 <line class="wf-e" x1="182" y1="82" x2="213" y2="82" marker-end="url(#wfa)"/>
 <rect class="wf-code" x="215" y="62" width="130" height="40" rx="8"/><text class="wf-t" x="280" y="87">check_order</text>
@@ -729,11 +639,10 @@ routeAlias: v4-graph
 <rect class="wf-code" x="580" y="62" width="135" height="40" rx="8"/><text class="wf-t" x="647" y="87">apply_change</text>
 <line class="wf-e" x1="715" y1="82" x2="753" y2="82" marker-end="url(#wfa)"/>
 <rect class="wf-code" x="755" y="62" width="90" height="40" rx="8"/><text class="wf-t" x="800" y="87">report</text>
-<path class="wf-e wf-no" d="M280 102 V140 Q280 152 292 152 H788 Q800 152 800 140 V104" marker-end="url(#wfa)"/><text class="wf-l" x="540" y="145">NOT_POSSIBLE: the customer is never asked</text>
-<line class="wf-e" x1="845" y1="82" x2="913" y2="82" marker-end="url(#wfa)"/>
-<rect class="wf-llm" x="915" y="56" width="183" height="52" rx="8"/><text class="wf-t" x="1006" y="78">billing</text><text class="wf-t" x="1006" y="97">writes the reply</text>
+<path class="wf-e wf-no" d="M280 102 V140 Q280 152 292 152 H788 Q800 152 800 140 V104" marker-end="url(#wfa)"/><text class="wf-l" x="540" y="145">NOT_POSSIBLE</text>
+</g>
 </svg>
-<p class="legend"><span class="k-llm">■ LLM</span> <span class="k-code">■ code</span> <span class="k-human">■ customer</span></p>
+<p class="legend"><span class="k-code">■ code</span> <span class="k-human">■ customer</span></p>
 </div>
 
 <div class="code-sm">
@@ -797,12 +706,6 @@ def check_order(ctx: Context, node_input: OrderChange):
 </div>
 <p class="src">v4/helpdesk/tools.py and change_order.py</p>
 
-<div class="cards3">
-<div class="card"><h3>A type hint converts the input</h3><p class="cbody">The tool's arguments arrive as <code>node_input: OrderChange</code></p></div>
-<div class="card"><h3>ctx.state for later</h3><p class="cbody">What will happen and the amount, for the nodes after the confirmation</p></div>
-<div class="card"><h3>An Event picks the edge</h3><p class="cbody"><code>route</code> picks the next node, <code>output</code> becomes its input</p></div>
-</div>
-
 <!--
 The code steps live in change_order.py as ordinary functions. check_order receives the tool's arguments; because of the type hint they arrive as an OrderChange. The body is the shop's policy in code: a processing order can be cancelled with an immediate refund; an order in transit can't be changed yet; a delivered order can be returned within 14 days, RETURN_WINDOW_DAYS, counted from the delivery date; after that check_order takes the NOT_POSSIBLE route with the reason. The action and the amount are decided here, not by the LLM, and saved in ctx.state for the nodes after the customer's confirmation. It returns an Event whose route picks the edge and whose output becomes the next node's node_input. Sample orders: A-1043 is processing, A-1044 is in transit, A-1042 was delivered 6 days ago.
 -->
@@ -846,96 +749,10 @@ Key point: who answers the pause? ADK doesn't decide. Whoever sends the matching
 -->
 
 ---
-routeAlias: v4-trace
----
-
-# The pause and the resume, in the trace
-
-<div class="code-sm code-tall">
-
-```trace {*|1-2|4-6|8-9|11-13|15-19|21-25}
-Event 3 · node=billing · author=billing
-  tool call     change_order({"order_id": "A-1043", "action": "cancel"})
-
-Event 4 · node=check_order · author=change_order
-  route         POSSIBLE
-  state_delta   {"order_change": {"action": "cancel", "order_id": "A-1043", "amount_eur": 120.0}}
-
-Event 5 · node=confirm · author=change_order
-  PAUSED        waiting for the customer to confirm
-
-  USER: yes
-  (the answer resumes the paused workflow in the same session)
-[tool_audit] billing → change_order({"order_id": "A-1043", "action": "cancel"})
-
-Event 6 · node=apply_change · author=change_order
-  state_delta   {"order_change_status": "cancelled"}
-
-Event 7 · node=report · author=change_order
-  output        {"outcome": "done", "action": "cancelled", "order_id": "A-1043", "refund_eur": 120.0}
-
-Event 8 · node=billing · author=billing
-  tool result   {"outcome": "done", "action": "cancelled", "order_id": "A-1043", "refund_eur": 120.0}
-
-Event 9 · node=billing · author=billing
-  text          Done: order A-1043 is cancelled, and 120.00 EUR is on its way back to you.
-```
-
-</div>
-<p class="src">v4: python trace.py --offline --confirm yes</p>
-
-<!--
-The cancellation from v4's trace. helpdesk transfers to billing as in v3 (Events 1 and 2, not shown). billing calls change_order; check_order routes POSSIBLE and saves the change in state; confirm pauses. The customer sees the question, "Order A-1043 (120.00 EUR) hasn't shipped yet…", and answers yes. On resume, ADK re-runs billing's tool call (the second [tool_audit] line) and the workflow picks up after confirm: apply_change cancels the order, report's output goes back to billing as the tool result, and billing writes the reply. The pause is durable: progress lives in the session's events. Gotcha: the pause is implemented as an exception, so don't catch BaseException in a node. With --confirm no, apply_change returns kept and nothing changes.
--->
-
----
-routeAlias: v4-routes
----
-
-# One team, five outcomes
-
-<table class="tbl">
-<thead>
-<tr><th style="width:32%">Customer message</th><th style="width:68%">What runs</th></tr>
-</thead>
-<tbody>
-<tr><td>Please cancel A-1043</td><td>billing → change_order: processing, the customer confirms, cancelled, refund issued</td></tr>
-<tr><td>I want to return A-1042</td><td>billing → change_order: delivered 6 days ago, the customer confirms, return label, refund once it's back</td></tr>
-<tr><td>Can I still cancel A-1044?</td><td>billing → change_order: in transit, NOT_POSSIBLE, the customer is never asked and billing explains why</td></tr>
-<tr><td>Where is my order A-1044?</td><td>billing → lookup_order, as in v3</td></tr>
-<tr><td>… my card 4111 …</td><td>The coordinator's callback refuses it: no model is called at all</td></tr>
-</tbody>
-</table>
-
-<p class="lede">LLMs route, code acts: a wrong routing call can at worst ask the customer something, never skip the policy.</p>
-
-<!--
-These are the five example messages in v4's trace.py --offline. A cancellation for a processing order: the coordinator transfers to billing, billing calls change_order, the customer confirms, the order is cancelled and refunded. A return for an order delivered 6 days ago does the same with a return label; the refund comes once the warehouse gets the item. An order in transit can't be changed yet, so change_order reports NOT_POSSIBLE: the customer is never asked, and billing explains why. An order question goes to billing's lookup_order, exactly as in v3. A card number is refused by the coordinator's before_model_callback before any model sees it. Two layers on purpose: LLMs route, code acts. Beyond this agent, workflows also do fan-out and fan-in with JoinNode, loops with a routed back-edge, retries with RetryConfig, and dynamic workflows written as plain Python with @node and ctx.run_node.
--->
-
----
-routeAlias: v4-pick
----
-
-# Pick per step, and mix
-
-<div class="cards3">
-<div class="card llm-card"><p class="tag tadk">LLM</p><h3>Judgment and language</h3><p class="cbody">The coordinator routes, billing picks the tool and writes the reply</p></div>
-<div class="card"><p class="tag">Code</p><h3>Known order, hard rules</h3><p class="cbody">check_order and apply_change, inside the change_order workflow</p></div>
-<div class="card human-card"><p class="tag tlg">Customer</p><h3>Risky or irreversible</h3><p class="cbody">confirm: an explicit yes before an order is changed</p></div>
-</div>
-
-<p class="lede">The workflow is one tool among others: code-driven steps inside an LLM-driven team.</p>
-
-<!--
-The summary of section 3. Use an LLM where judgment or language is needed, code where the order is known or a rule must always hold, and a person, here the customer, where a step is risky or can't be undone. In v4, routing and the reply are LLM work, check_order and apply_change are code, and confirm is the customer. Tie back to the agentic-to-deterministic spectrum: real systems mix both, step by step. And back to intro slide C: use a workflow instead of more agents when you already know the order of the steps.
--->
-
----
 routeAlias: v5-why
 ---
 
-# v5, a new capability: remembering the customer
+# v5: remembering the customer
 
 <div class="twoeq evointro top">
 <div class="beforeafter">
@@ -953,32 +770,7 @@ routeAlias: v5-why
 </div>
 
 <!--
-Section 4. Before and after: on the left, v4 as we left it; on the right, v5, with the new parts in orange. v4 forgets the customer as soon as the conversation ends: come back tomorrow and you start from zero. v5 adds two things. The coordinator remembers the customer's language in user: state, so the next session already knows it. And every conversation is saved to Memory, which billing can search with load_memory, so "the return from last time" means something. The team, the change_order workflow and the policy are exactly as in v4. The two concepts: State is a dictionary on the session that you read by key, and its prefix decides who shares it. Memory is not read by key: you search it, across all of a customer's past sessions. Next slide: the four places to keep things.
--->
-
----
-routeAlias: state
----
-
-# Four places to keep things
-
-<table class="tbl">
-<thead>
-<tr><th style="width:17%">Where</th><th style="width:43%">Lives for</th><th style="width:40%">In v5</th></tr>
-</thead>
-<tbody>
-<tr><td>state, no prefix</td><td>This session</td><td><code>order_change</code></td></tr>
-<tr><td>state, <code>user:</code></td><td>This customer, every session</td><td><code>user:language</code></td></tr>
-<tr><td>state, <code>app:</code></td><td>Everyone, every session</td><td>(not used)</td></tr>
-<tr><td>state, <code>temp:</code></td><td>This run only, never saved</td><td><code>temp:tool_calls</code></td></tr>
-<tr><td>Memory</td><td>Searched, across sessions</td><td>past tickets, via <code>load_memory</code></td></tr>
-</tbody>
-</table>
-<p class="small" style="margin-top:0.8rem !important">Session = one conversation and its event log. Artifacts = uploaded files, versioned (SaveFilesAsArtifactsPlugin, read with load_artifacts).</p>
-<p class="small">Each sits behind a service: in-memory, database, Google Cloud. Swapping one changes the Runner, not the agents.</p>
-
-<!--
-State is a dictionary on the session, and the key's prefix decides who shares it: no prefix is this session, user: is this customer in every session, app: is everyone, temp: is this run only and is never saved. Memory is different: you don't read a known key, you search it. Artifacts get one sentence: uploaded files, like a photo of a receipt, become versioned Artifacts with SaveFilesAsArtifactsPlugin and an agent reads them with load_artifacts. Each of these is a service: in-memory for dev, a database, or Google Cloud. Swapping one changes the Runner's arguments, not the agents. Caveat: ADK 2.x session storage isn't compatible with 1.x.
+Section 4. Before and after: on the left, v4 as we left it; on the right, v5, with the new parts in orange. v4 forgets the customer as soon as the conversation ends: come back tomorrow and you start from zero. v5 adds two things. The coordinator remembers the customer's language in user: state, so the next session already knows it. And every conversation is saved to Memory, which billing can search with load_memory, so "the return from last time" means something. The team, the change_order workflow and the policy are exactly as in v4. The two concepts: State is a dictionary on the session that you read by key, and its prefix decides who shares it. Memory is not read by key: you search it, across all of a customer's past sessions. Next slide: user: state.
 -->
 
 ---
@@ -1007,26 +799,14 @@ LANGUAGE = (
 </div>
 <p class="src">v5/helpdesk/tools.py and specialists.py</p>
 
-<div class="code-sm">
-
-```trace
-=== new session · state at start: {"user:language": "Polish"}
-USER: Hi again, any news on the return for A-1042 from last time?
-...
-Event 5 · node=billing · author=billing
-  text          Tak, znalazłem: w naszej ostatniej rozmowie otworzyłeś zwrot R-A-1042. Zwrócimy...
-```
-
-</div>
-<p class="src">v5/trace.py --offline: fake models can't translate, so they tag the reply [in Polish]</p>
-
 <div class="twoeq">
 <p class="pt">The coordinator calls <b>remember_language</b> to save it</p>
 <p class="pt">Every agent's instruction reads it with <code>{user:language?}</code></p>
 </div>
+<p class="small">Other prefixes: <code>app:</code> is shared by everyone, every session; <code>temp:</code> lasts one run and is never saved (v5 counts tool calls in <code>temp:tool_calls</code>).</p>
 
 <!--
-Writing user: state is a plain assignment from a tool. The coordinator gets remember_language, and its instruction says to call it before transferring if the customer asks for a language. Reading it needs no code: every agent's instruction ends with LANGUAGE, and ADK fills {user:language?} from state before every model call. The question mark makes it optional, so the template doesn't fail before the language is known. Two lessons from testing with Gemini: the coordinator needs LANGUAGE too, because it answers greetings itself, and the wording must say the chosen language wins even when the customer writes in another one, or the model follows the message's language. In the trace, the customer asks for Polish in the first visit; the second visit is a brand new session, and its state already holds user:language. The customer writes in English, and the reply is still in Polish. The offline fake models can't translate, so they tag the reply [in Polish]; with Gemini it's real Polish.
+State is a dictionary on the session, and the key's prefix decides who shares it: no prefix is this session, user: is this customer in every session, app: is everyone, temp: is this run only and is never saved. Writing user: state is a plain assignment from a tool. The coordinator gets remember_language, and its instruction says to call it before transferring if the customer asks for a language. Reading it needs no code: every agent's instruction ends with LANGUAGE, and ADK fills {user:language?} from state before every model call. The question mark makes it optional, so the template doesn't fail before the language is known. Two lessons from testing with Gemini: the coordinator needs LANGUAGE too, because it answers greetings itself, and the wording must say the chosen language wins even when the customer writes in another one, or the model follows the message's language. In the trace, the customer asks for Polish in the first visit; the second visit is a brand new session, and its state already holds user:language. The customer writes in English, and the reply is still in Polish. The offline fake models can't translate, so they tag the reply [in Polish]; with Gemini it's real Polish.
 -->
 
 ---
@@ -1055,18 +835,6 @@ from google.adk.tools import load_memory
 </div>
 <p class="src">v5/helpdesk/plugins.py, agent.py and specialists.py</p>
 
-<div class="code-sm">
-
-```trace
-Event 3 · node=billing · author=billing
-  tool call     load_memory({"query": "A-1042"})
-
-Event 4 · node=billing · author=billing
-  tool result   2 memories, e.g. '[in Polish] Your return R-A-1042 is open. Print your label a'
-```
-
-</div>
-
 <div class="twoeq">
 <p class="pt">A plugin saves every conversation to the memory service after each run</p>
 <p class="pt"><b>load_memory</b> is built in: billing searches this customer's past sessions</p>
@@ -1074,50 +842,6 @@ Event 4 · node=billing · author=billing
 
 <!--
 State holds known keys; Memory is searched. SaveToMemoryPlugin hands the session to the memory service after every run, so every conversation becomes searchable. billing gets ADK's built-in load_memory tool, and its instruction says to use it when the customer mentions an earlier conversation. In the trace's second visit, the customer asks about the return from last time; billing searches for A-1042, finds the earlier conversation, and answers about return R-A-1042 without touching change_order. InMemoryMemoryService matches keywords, which is enough for an order number. A production memory service, like Vertex AI Memory Bank, extracts facts and searches by meaning, with the same tool and the same plugin.
--->
-
----
-routeAlias: temp
----
-
-# <code>temp:</code> lives for one run, and a pause ends the run
-
-<div class="code-sm">
-
-```python {*|1-3|6-8}
-        # v5: temp: state lives for this run only and is never saved, so the
-        # count starts from zero on every customer message.
-        tool_context.state["temp:tool_calls"] = tool_context.state.get("temp:tool_calls", 0) + 1
-        return None
-
-    async def after_run_callback(self, *, invocation_context: InvocationContext) -> None:
-        count = invocation_context.session.state.get("temp:tool_calls", 0)
-        print(f"[tool_audit] {count} tool call(s) in this run")
-```
-
-</div>
-<p class="src">v5/helpdesk/plugins.py (ToolAuditPlugin)</p>
-
-<div class="twoeq">
-<div class="col">
-<p class="pt">The confirmation pause ends a run: the customer's “yes” is a <b>new run</b></p>
-<p class="pt">So the pending <b>order_change</b> stays plain session state, not <b>temp:</b></p>
-</div>
-<div class="col code-sm">
-
-```trace
-Event 7 · node=confirm · author=change_order
-  PAUSED        waiting for the customer to confirm
-[tool_audit] 3 tool call(s) in this run
-...
-[tool_audit] 1 tool call(s) in this run
-```
-
-</div>
-</div>
-
-<!--
-The trap with temp: it is cleared after every run, and a human-in-the-loop pause ends the run. When the customer answers yes, that is a new run, so a temp: key set before the pause would be gone. That's why v4 and v5 keep the pending order_change as plain session state. temp: is for things that only matter within one run; v5 uses it for the audit plugin's tool-call counter. In the trace, the first visit counts 3 calls before the pause and 1 after it, because the counter starts from zero on every customer message.
 -->
 
 ---

@@ -8,6 +8,7 @@
   --sky: #38bdf8;
   --lime: #a3e635;
   --amber: #facc15;
+  --red: #f87171;
 }
 
 /* slide transition: a short cross-fade */
@@ -123,6 +124,10 @@
 /* tables (the theme draws the lines) */
 .tbl { font-size: 0.8rem; margin-top: 0.5rem; }
 .hooktbl th { font-size: 0.95rem; }
+/* feature table: ✓ / ✗ per column */
+.tbl.feat th:not(:first-child), .tbl.feat td.yes, .tbl.feat td.no { text-align: center; }
+.tbl.feat td.yes { color: var(--lime); font-weight: 700; }
+.tbl.feat td.no { color: var(--red); font-weight: 700; }
 
 
 /* framework tags */
