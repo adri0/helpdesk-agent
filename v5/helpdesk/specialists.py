@@ -14,8 +14,10 @@ from helpdesk.tools import help_articles, lookup_order
 # v5: {user:language?} is filled in from state before every model call. The
 # "?" makes it optional: it's empty until the customer's language is known.
 LANGUAGE = (
-    " The customer's preferred language is: {user:language?}. Always answer "
-    "in it; if it's empty, answer in the language the customer writes in."
+    " The customer's chosen language for every reply: {user:language?}. If a "
+    "language is given there, always reply in it, even when the customer "
+    "writes in another language. If it's empty, reply in the language the "
+    "customer writes in."
 )
 
 

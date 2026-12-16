@@ -38,6 +38,32 @@ An eval case is a customer message with the expected tool calls (the trajectory)
 | `PYTHONPATH=. adk eval helpdesk tests/helpdesk.evalset.json --config_file_path tests/test_config.json` | ADK's own eval runner, with Gemini. `PYTHONPATH=.` is needed because the modules import `helpdesk.…` and `adk eval`, unlike `adk run`, doesn't put `v6/` on the path. |
 | `adk web` → Eval tab | Run the same eval set from the dev UI, or record new cases from a chat session. |
 
+`adk eval` prints a summary, then each case. Run offline with the scripted models (an agent folder whose `agent.py` imports `helpdesk.agent` and calls `use_scripted_models`), with `--print_detailed_results`:
+
+```
+Eval Run Summary
+helpdesk:
+  Tests passed: 5
+  Tests failed: 0
+...
+Eval Id: no_article_no_loop
+Overall Eval Status: PASSED
+...
+  prompt:                     How to check the product catalog?
+  expected_response:          I don't have a help article about that. Please contact our support team.
+  actual_response:            I don't have a help article about that. Please contact our support team.
+  expected_tool_calls:        transfer_to_agent(
+                                agent_name='tech')
+                              search_help_articles(
+                                query='How to check the product catalog?')
+  actual_tool_calls:          transfer_to_agent(
+                                agent_name='tech')
+                              search_help_articles(
+                                query='How to check the product catalog?')
+  tool_trajectory_avg_score:  PASSED (1.0)
+  response_match_score:       PASSED (1.0)
+```
+
 pytest runs with `-s` (set in `pytest.ini`): the MCP server talks over stdin and stdout, and pytest's output capture breaks that connection.
 
 ## A2A: the helpdesk as a remote agent
@@ -49,7 +75,35 @@ uvicorn helpdesk.a2a_server:a2a_app --port 8001
 curl localhost:8001/.well-known/agent-card.json
 ```
 
-The agent card lists the helpdesk and its specialists' tools as skills. Verified offline with the scripted models: "Where is my order A-1044?" comes back as a completed task with billing's answer, and "Please cancel order A-1043" comes back in the `input-required` state with the confirmation question, so the pause from v4 carries over to A2A. Another agent, in ADK (`RemoteA2aAgent`) or any other framework, can call the helpdesk this way.
+Over A2A, ADK takes the `user_id` only from a caller the server authenticated. Anyone else runs as `A2A_USER_<context_id>`, a new user for every conversation, so `user:language` and past tickets are forgotten between conversations. `a2a_server.py` therefore adds Starlette's `AuthenticationMiddleware`, with a bearer-token table that stands in for the shop's identity provider. Send `Authorization: Bearer demo-token-customer-1` and every conversation runs as `customer-1`:
+
+```bash
+curl localhost:8001/ -H 'Authorization: Bearer demo-token-customer-1' -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":"1","method":"message/send","params":{"message":{"role":"user","messageId":"m1","parts":[{"kind":"text","text":"Hi again, how do I change my delivery address?"}]}}}'
+```
+
+The agent card lists the helpdesk and its specialists' tools as skills. An excerpt:
+
+```json
+{
+  "name": "helpdesk",
+  ...
+      "url": "http://localhost:8001",
+      "protocolBinding": "JSONRPC",
+  ...
+  "skills": [
+    ...
+      "id": "billing_billing-change_order",
+      "name": "billing: change_order",
+      ...
+      "tags": [
+        "sub_agent:billing",
+        "llm",
+        "tools"
+      ]
+```
+
+Verified offline with the scripted models: "Where is my order A-1044?" comes back as a completed task with billing's answer, and "Please cancel order A-1043" comes back in the `input-required` state with the confirmation question, so the pause from v4 carries over to A2A. Another agent, in ADK (`RemoteA2aAgent`) or any other framework, can call the helpdesk this way.
 
 ## Deploy and trace
 

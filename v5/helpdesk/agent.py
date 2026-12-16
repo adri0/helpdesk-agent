@@ -14,7 +14,7 @@ from google.adk.apps import App
 
 from helpdesk.config import MODEL
 from helpdesk.plugins import SaveToMemoryPlugin, ToolAuditPlugin
-from helpdesk.specialists import block_card_numbers, make_billing, make_tech
+from helpdesk.specialists import LANGUAGE, block_card_numbers, make_billing, make_tech
 from helpdesk.tools import remember_language
 
 root_agent = Agent(
@@ -33,7 +33,9 @@ root_agent = Agent(
         "If no specialist fits the question, or a specialist has sent it "
         "back to you, don't transfer it again: answer briefly yourself, "
         "saying that the shop's helpdesk can't help with that."
-    ),
+        # The coordinator answers greetings and fallbacks itself, so it needs
+        # the customer's language too, not only the specialists.
+    ) + LANGUAGE,
     tools=[remember_language],  # v5
     sub_agents=[make_billing(), make_tech()],
     before_model_callback=block_card_numbers,

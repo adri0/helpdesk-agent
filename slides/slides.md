@@ -14,9 +14,9 @@ routeAlias: cover
 
 # Google's Agent Development Kit approach to building agents
 
-One helpdesk agent, built step by step with ADK 2.x
+Helpdesk agent, built step by step with ADK
 
-<div class="cover-by">[Speaker name] · [Team] · [Date]</div>
+<div class="cover-by">Adriano Oliveira · ING · 2026-12-16</div>
 
 <!--
 Welcome. This talk is for people who build with LLMs, from those who have shipped agents to those who have only called a chat API. Goal: by the end you should understand how ADK thinks (events, state, agents and workflows), and know where it fits among agent frameworks. Everything here reflects ADK 2.x (2.16 in Python as of early December 2026). Many tutorials online still show 1.x APIs.
@@ -712,10 +712,27 @@ routeAlias: v4-graph
 
 # A workflow as a tool: four lines of edges
 
-<div class="graph">
-<div class="grow"><span class="node llm">helpdesk</span><span class="arr"></span><span class="node llm">billing</span><span class="arr"></span><span class="node code">change_order(order_id, action)</span></div>
-<div class="grow"><span class="glabel">POSSIBLE</span><span class="node code">check_order</span><span class="arr"></span><span class="node human">confirm</span><span class="arr"></span><span class="node code">apply_change</span><span class="arr"></span><span class="node code">report</span><span class="arr"></span><span class="node llm">billing writes the reply</span></div>
-<div class="grow"><span class="glabel">NOT_POSSIBLE</span><span class="node code">check_order</span><span class="arr"></span><span class="node code">report</span></div>
+<div class="wf">
+<svg viewBox="0 0 1100 174" role="img" aria-label="billing calls the change_order workflow. Inside: START, check_order, then POSSIBLE goes to confirm, apply_change and report, while NOT_POSSIBLE goes straight to report. report's output goes back to billing, which writes the reply.">
+<defs><marker id="wfa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="wf-head"/></marker></defs>
+<rect class="wf-frame" x="140" y="6" width="740" height="162" rx="12"/>
+<text class="wf-title" x="160" y="32">change_order(order_id, action)</text>
+<text class="wf-sub" x="458" y="32">a Workflow, used as billing's tool</text>
+<rect class="wf-llm" x="0" y="62" width="100" height="40" rx="8"/><text class="wf-t" x="50" y="87">billing</text>
+<line class="wf-e" x1="100" y1="82" x2="166" y2="82" marker-end="url(#wfa)"/>
+<circle class="wf-start" cx="175" cy="82" r="7"/><text class="wf-l" x="175" y="112">START</text>
+<line class="wf-e" x1="182" y1="82" x2="213" y2="82" marker-end="url(#wfa)"/>
+<rect class="wf-code" x="215" y="62" width="130" height="40" rx="8"/><text class="wf-t" x="280" y="87">check_order</text>
+<line class="wf-e wf-yes" x1="345" y1="82" x2="438" y2="82" marker-end="url(#wfa)"/><text class="wf-l wf-yes-l" x="391" y="73">POSSIBLE</text>
+<rect class="wf-human" x="440" y="62" width="100" height="40" rx="8"/><text class="wf-t" x="490" y="87">confirm</text>
+<line class="wf-e" x1="540" y1="82" x2="578" y2="82" marker-end="url(#wfa)"/>
+<rect class="wf-code" x="580" y="62" width="135" height="40" rx="8"/><text class="wf-t" x="647" y="87">apply_change</text>
+<line class="wf-e" x1="715" y1="82" x2="753" y2="82" marker-end="url(#wfa)"/>
+<rect class="wf-code" x="755" y="62" width="90" height="40" rx="8"/><text class="wf-t" x="800" y="87">report</text>
+<path class="wf-e wf-no" d="M280 102 V140 Q280 152 292 152 H788 Q800 152 800 140 V104" marker-end="url(#wfa)"/><text class="wf-l" x="540" y="145">NOT_POSSIBLE: the customer is never asked</text>
+<line class="wf-e" x1="845" y1="82" x2="913" y2="82" marker-end="url(#wfa)"/>
+<rect class="wf-llm" x="915" y="56" width="183" height="52" rx="8"/><text class="wf-t" x="1006" y="78">billing</text><text class="wf-t" x="1006" y="97">writes the reply</text>
+</svg>
 <p class="legend"><span class="k-llm">■ LLM</span> <span class="k-code">■ code</span> <span class="k-human">■ customer</span></p>
 </div>
 
@@ -915,6 +932,31 @@ The summary of section 3. Use an LLM where judgment or language is needed, code 
 -->
 
 ---
+routeAlias: v5-why
+---
+
+# v5, a new capability: remembering the customer
+
+<div class="twoeq evointro top">
+<div class="beforeafter">
+<img class="evo tall" src="/evolution-v4.svg" alt="Before, v4: a coordinator with billing and tech, billing has a workflow tool">
+<div class="arr"></div>
+<img class="evo tall" src="/evolution-v5.svg" alt="After, v5: user:language on the coordinator and memory on billing, new parts in orange">
+</div>
+<div class="col">
+<p class="pt"><b>user:language</b>: the next session starts with the customer's language</p>
+<p class="pt"><b>memory</b>: billing searches past tickets with load_memory</p>
+<h3 class="why">State or Memory?</h3>
+<p class="pt"><b>State</b>: read by key; the prefix decides who shares it</p>
+<p class="pt"><b>Memory</b>: past conversations, searched across sessions</p>
+</div>
+</div>
+
+<!--
+Section 4. Before and after: on the left, v4 as we left it; on the right, v5, with the new parts in orange. v4 forgets the customer as soon as the conversation ends: come back tomorrow and you start from zero. v5 adds two things. The coordinator remembers the customer's language in user: state, so the next session already knows it. And every conversation is saved to Memory, which billing can search with load_memory, so "the return from last time" means something. The team, the change_order workflow and the policy are exactly as in v4. The two concepts: State is a dictionary on the session that you read by key, and its prefix decides who shares it. Memory is not read by key: you search it, across all of a customer's past sessions. Next slide: the four places to keep things.
+-->
+
+---
 routeAlias: state
 ---
 
@@ -936,7 +978,7 @@ routeAlias: state
 <p class="small">Each sits behind a service: in-memory, database, Google Cloud. Swapping one changes the Runner, not the agents.</p>
 
 <!--
-v4 forgets the customer as soon as the conversation ends. v5 makes it remember them. State is a dictionary on the session, and the key's prefix decides who shares it: no prefix is this session, user: is this customer in every session, app: is everyone, temp: is this run only and is never saved. Memory is different: you don't read a known key, you search it. Artifacts get one sentence: uploaded files, like a photo of a receipt, become versioned Artifacts with SaveFilesAsArtifactsPlugin and an agent reads them with load_artifacts. Each of these is a service: in-memory for dev, a database, or Google Cloud. Swapping one changes the Runner's arguments, not the agents. Caveat: ADK 2.x session storage isn't compatible with 1.x.
+State is a dictionary on the session, and the key's prefix decides who shares it: no prefix is this session, user: is this customer in every session, app: is everyone, temp: is this run only and is never saved. Memory is different: you don't read a known key, you search it. Artifacts get one sentence: uploaded files, like a photo of a receipt, become versioned Artifacts with SaveFilesAsArtifactsPlugin and an agent reads them with load_artifacts. Each of these is a service: in-memory for dev, a database, or Google Cloud. Swapping one changes the Runner's arguments, not the agents. Caveat: ADK 2.x session storage isn't compatible with 1.x.
 -->
 
 ---
@@ -947,14 +989,16 @@ routeAlias: user-state
 
 <div class="code-sm">
 
-```python {*|1|3|5-8|10}
+```python {*|1|3|5-10|12}
 def remember_language(language: str, tool_context: ToolContext) -> dict:
     ...
     tool_context.state["user:language"] = language
     ...
 LANGUAGE = (
-    " The customer's preferred language is: {user:language?}. Always answer "
-    "in it; if it's empty, answer in the language the customer writes in."
+    " The customer's chosen language for every reply: {user:language?}. If a "
+    "language is given there, always reply in it, even when the customer "
+    "writes in another language. If it's empty, reply in the language the "
+    "customer writes in."
 )
 ...
     tools=[remember_language],  # v5
@@ -968,17 +1012,21 @@ LANGUAGE = (
 ```trace
 === new session · state at start: {"user:language": "Polish"}
 USER: Hi again, any news on the return for A-1042 from last time?
+...
+Event 5 · node=billing · author=billing
+  text          Tak, znalazłem: w naszej ostatniej rozmowie otworzyłeś zwrot R-A-1042. Zwrócimy...
 ```
 
 </div>
+<p class="src">v5/trace.py --offline: fake models can't translate, so they tag the reply [in Polish]</p>
 
 <div class="twoeq">
-<p class="pt">The coordinator calls <b>remember_language</b> when the customer asks for a language. The second visit starts with it set</p>
-<p class="pt">Every specialist's instruction ends with <b>LANGUAGE</b>: ADK fills <code>{user:language?}</code> before each model call, and <b>?</b> makes it optional</p>
+<p class="pt">The coordinator calls <b>remember_language</b> to save it</p>
+<p class="pt">Every agent's instruction reads it with <code>{user:language?}</code></p>
 </div>
 
 <!--
-Writing user: state is a plain assignment from a tool. The coordinator gets remember_language, and its instruction says to call it before transferring if the customer asks for a language. Reading it needs no code: every specialist's instruction ends with LANGUAGE, and ADK fills {user:language?} from state before every model call. The question mark makes it optional, so the template doesn't fail before the language is known. In the trace, the customer asks for Polish in the first visit; the second visit is a brand new session, and its state already holds user:language.
+Writing user: state is a plain assignment from a tool. The coordinator gets remember_language, and its instruction says to call it before transferring if the customer asks for a language. Reading it needs no code: every agent's instruction ends with LANGUAGE, and ADK fills {user:language?} from state before every model call. The question mark makes it optional, so the template doesn't fail before the language is known. Two lessons from testing with Gemini: the coordinator needs LANGUAGE too, because it answers greetings itself, and the wording must say the chosen language wins even when the customer writes in another one, or the model follows the message's language. In the trace, the customer asks for Polish in the first visit; the second visit is a brand new session, and its state already holds user:language. The customer writes in English, and the reply is still in Polish. The offline fake models can't translate, so they tag the reply [in Polish]; with Gemini it's real Polish.
 -->
 
 ---
@@ -989,7 +1037,7 @@ routeAlias: memory
 
 <div class="code-sm">
 
-```python {*|1-6|8|10}
+```python {*|1-6|8|10,12}
 class SaveToMemoryPlugin(BasePlugin):
     ...
     async def after_run_callback(self, *, invocation_context: InvocationContext) -> None:
@@ -998,6 +1046,8 @@ class SaveToMemoryPlugin(BasePlugin):
             await memory.add_session_to_memory(invocation_context.session)
 ...
     plugins=[ToolAuditPlugin(), SaveToMemoryPlugin()],
+...
+from google.adk.tools import load_memory
 ...
         tools=[lookup_order, change_order, load_memory],
 ```
@@ -1094,6 +1144,30 @@ Four minutes. Keep a recorded fallback in case of network problems. Point 1: run
 -->
 
 ---
+routeAlias: v6-why
+---
+
+# v6, ready to ship: evals, A2A and deployment
+
+<div class="twoeq evointro top">
+<div class="beforeafter">
+<img class="evo tall" src="/evolution-v5.svg" alt="Before, v5: the coordinator with billing and tech, user:language and memory">
+<div class="arr"></div>
+<img class="evo tall" src="/evolution-v6.svg" alt="After, v6: the same helpdesk with evals, A2A and Cloud Run with traces, new parts in orange">
+</div>
+<div class="col">
+<p class="pt"><b>Evals</b>: five cases fail the build when routing or the policy breaks</p>
+<p class="pt"><b>A2A</b>: agents in other frameworks call the helpdesk as a remote agent</p>
+<p class="pt"><b>Deploy</b>: one command to Cloud Run, with traces in Google Cloud</p>
+
+</div>
+</div>
+
+<!--
+Section 6. Before and after: on the left, v5 as we just saw it running; on the right, v6, with the new parts in orange. The agents are the same as in v5: v6 adds what you need before other people rely on it. Evals: five cases, each a customer message with the expected tool calls and reply, so a prompt change that breaks routing or the policy fails the build. A2A: the helpdesk becomes a remote agent that agents in other frameworks can call. Deployment: one adk deploy command to Cloud Run, with OpenTelemetry traces sent to Google Cloud. A model change or a prompt tweak can quietly change which specialist gets a question; the eval set is how you find out before customers do.
+-->
+
+---
 routeAlias: prod
 ---
 
@@ -1123,18 +1197,26 @@ routeAlias: prod
 <p class="src">v6/tests/helpdesk.evalset.json</p>
 
 <div class="twoeq">
-<div class="col">
-<p class="pt"><b>Five cases</b>: routing, the in-transit policy, help articles, the card guardrail, and the loop found with Gemini</p>
-<p class="pt"><b>Thresholds</b>: tool_trajectory_avg_score 1.0, response_match_score 0.5</p>
+<div class="col code-sm">
+
+```text
+Eval Id: no_article_no_loop
+Overall Eval Status: PASSED
+...
+  tool_trajectory_avg_score:  PASSED (1.0)
+  response_match_score:       PASSED (1.0)
+```
+
+<p class="src">adk eval helpdesk tests/helpdesk.evalset.json, offline</p>
 </div>
 <div class="col">
-<p class="pt"><b>pytest tests</b> or <b>adk eval</b>; offline with scripted models in about 8 s</p>
-<p class="pt">Also: LLM-judged metrics, and simulated users for multi-turn tests</p>
+<p class="pt"><b>Five cases, all passing</b>: routing, the in-transit policy, help articles, the card guardrail, and the loop found with Gemini</p>
+<p class="pt"><b>Thresholds</b>: tool calls must match exactly (1.0), the reply needs 0.5 word overlap</p>
 </div>
 </div>
 
 <!--
-Section 6: going to production. The agents are unchanged from v5; v6 adds what you need to ship them. First, evaluation. An eval case is a customer message plus the expected tool calls, the trajectory, and the expected reply. This one protects against the transfer loop we found with Gemini in section 3: "How to check the product catalog?" must go to tech, search the help articles, and end with the fallback answer, with no transfer back. The five cases protect routing, the shipped-order policy, the card guardrail and that loop. The thresholds are in test_config.json: the tool calls must match exactly (trajectory score 1.0), and the reply needs a ROUGE word overlap of at least 0.5, so a real model's wording can vary. It runs as pytest tests or adk eval, and offline with scripted models in about 8 seconds, so it can run in CI. Cases that pause for the customer's confirmation stay in trace.py, because an eval case can't answer the pause. In one line: ADK also has LLM-judged metrics and user simulation for multi-turn tests.
+First, evaluation. An eval case is a customer message plus the expected tool calls, the trajectory, and the expected reply. This one protects against the transfer loop we found with Gemini in section 3: "How to check the product catalog?" must go to tech, search the help articles, and end with the fallback answer, with no transfer back. The five cases protect routing, the shipped-order policy, the card guardrail and that loop. The thresholds are in test_config.json: the tool calls must match exactly (trajectory score 1.0), and the reply needs a ROUGE word overlap of at least 0.5, so a real model's wording can vary. Below, adk eval's output for this case, run offline with the scripted models: it passes both thresholds, and the run summary says Tests passed: 5, Tests failed: 0. With --print_detailed_results it also prints the prompt, the expected and actual tool calls, and both replies, side by side. It runs as pytest tests or adk eval, and offline in about 8 seconds, so it can run in CI. Cases that pause for the customer's confirmation stay in trace.py, because an eval case can't answer the pause. In one line: ADK also has LLM-judged metrics and user simulation for multi-turn tests.
 -->
 
 ---
@@ -1143,7 +1225,8 @@ routeAlias: a2a
 
 # Serve it over A2A, then deploy with one command
 
-<div class="code-sm">
+<div class="twoeq">
+<div class="col code-sm">
 
 ```python {*|1-5|7}
 runner = Runner(
@@ -1155,15 +1238,7 @@ runner = Runner(
 a2a_app = to_a2a(app.root_agent, port=8001, runner=runner)
 ```
 
-</div>
 <p class="src">v6/helpdesk/a2a_server.py</p>
-
-<div class="twoeq">
-<div class="col">
-<p class="pt">Serves an agent card at <b>/.well-known/agent-card.json</b></p>
-<p class="pt">An order question returns a <b>completed</b> task. A cancellation returns <b>input-required</b> with the confirmation question: v4's pause carries over</p>
-</div>
-<div class="col code-sm">
 
 ```bash
 adk deploy cloud_run \
@@ -1174,28 +1249,40 @@ adk deploy cloud_run \
 
 <p class="small">Also agent_engine and gke. Real storage: pass session and memory service URIs</p>
 </div>
+<div class="col code-sm">
+
+```jsonc
+{
+  "name": "helpdesk",
+  ...
+      "url": "http://localhost:8001",
+      "protocolBinding": "JSONRPC",
+  ...
+  "skills": [
+    ...
+      "id": "billing_billing-change_order",
+      "name": "billing: change_order",
+      ...
+      "tags": [
+        "sub_agent:billing",
+        "llm",
+        "tools"
+      ]
+```
+
+<p class="src">GET /.well-known/agent-card.json</p>
+</div>
+</div>
+
+<div class="twoeq">
+<p class="pt">The <b>agent card</b> lists every agent and tool as a skill</p>
+<p class="pt">A cancellation comes back <b>input-required</b>: v4's pause carries over</p>
 </div>
 
 <!--
 A2A: to_a2a turns the agent into an A2A server. Building the Runner from the App keeps the plugins, tool audit and save to memory; to_a2a on the root agent alone would skip them. It serves an agent card listing the helpdesk and its specialists' tools as skills. Verified offline: "Where is my order A-1044?" comes back as a completed task, and "Please cancel order A-1043" comes back in the input-required state with the confirmation question, so the pause from v4 carries over to A2A. Another agent, in ADK with RemoteA2aAgent or in any other framework, can call the helpdesk this way. Deploy: one command. --with_ui also deploys the dev UI, --a2a adds the A2A endpoint, --otel_to_cloud sends OpenTelemetry traces, metrics and logs to Google Cloud. The in-memory services lose everything on restart, so point them at real storage with --session_service_uri and --memory_service_uri. adk deploy agent_engine and gke deploy the same folder to Agent Runtime or GKE. Tracing: locally, adk web's Trace tab; deployed, OpenTelemetry to Cloud Trace. The deploy wasn't run from the repo; it needs a Google Cloud project.
 -->
 
----
-routeAlias: migrate
----
-
-# Heads-up if you start from a tutorial
-
-<div class="cards2">
-<div class="card"><h3>1.x orchestration classes</h3><p class="cbody">SequentialAgent, ParallelAgent and LoopAgent still explain the ideas. New code uses Workflow.</p></div>
-<div class="card"><h3>Storage</h3><p class="cbody">2.0 session storage is not compatible with 1.x databases. Back up and migrate separately.</p></div>
-<div class="card"><h3>Python 3.11+</h3><p class="cbody">ADK 2.x requires Python 3.11 or later.</p></div>
-<div class="card"><h3>Custom agents</h3><p class="cbody">Agents subclass BaseNode. Yield events, use callbacks, and let exceptions propagate.</p></div>
-</div>
-
-<!--
-Practical warnings, because most search results still show 1.x. If you inherit a 1.x codebase, the storage incompatibility is the one that bites: plan the migration, don’t just bump the version. Let exceptions propagate so retries and human-in-the-loop pauses work.
--->
 
 ---
 routeAlias: versions
@@ -1315,12 +1402,12 @@ Optional, before the takeaways: how far the agent has come, one click per versio
 routeAlias: takeaways
 ---
 
-# Three things to remember
+# Takeaways
 
 <div class="tk">
 <div class="tkrow"><p class="tknum">1</p><p class="tktxt">Events and state are the mental model. Everything else is built on them.</p></div>
-<div class="tkrow"><p class="tknum">2</p><p class="tktxt">Choose your point between agentic and deterministic, task by task.</p></div>
-<div class="tkrow"><p class="tknum">3</p><p class="tktxt">Choose a framework by ecosystem and how much control you need, not by old headlines.</p></div>
+<div class="tkrow"><p class="tknum">2</p><p class="tktxt">Find your balance between agentic and deterministic.</p></div>
+<div class="tkrow"><p class="tknum">3</p><p class="tktxt">Workflow and tool choices are all about exposing the right context at the right time.</p></div>
 </div>
 
 <!--
@@ -1334,11 +1421,18 @@ routeAlias: qa
 
 # Questions?
 
+<div class="qa">
 <div class="srcs">
+<h3>Sources</h3>
 <p class="small dkl">ADK docs: adk.dev</p>
 <p class="small dkl">Why we built ADK 2.0: developers.googleblog.com</p>
 <p class="small dkl">ReAct paper: arxiv.org/abs/2210.03629</p>
 <p class="small dkl">Sample agent: github.com/adri0/helpdesk-agent</p>
+</div>
+<figure class="qr">
+<img src="/qr-repo.svg" alt="QR code linking to github.com/adri0/helpdesk-agent">
+<figcaption>github.com/adri0/helpdesk-agent</figcaption>
+</figure>
 </div>
 
 <!--

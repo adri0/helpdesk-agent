@@ -150,13 +150,6 @@
 .srcs p { font-size: 0.8rem; color: var(--muted); }
 
 /* v4 workflow graph: LLM nodes blue, code grey, person yellow */
-.graph { display: flex; flex-direction: column; gap: 0.45rem; margin-bottom: 0.9rem; }
-.grow { display: flex; align-items: center; gap: 0.45rem; }
-.grow .node { padding: 0.25rem 0.55rem; font-size: 0.72rem; font-family: var(--slidev-code-font-family, monospace); }
-.grow .arr::before { font-size: 0.85rem; }
-.glabel { width: 4.6rem; font-size: 0.62rem; letter-spacing: 0.06em; color: var(--muted); text-align: right; padding-right: 0.3rem; }
-.node.human { border-color: var(--amber); background: rgba(250, 204, 21, 0.06); }
-.node.code { border-color: var(--line); }
 .slidev-layout .legend { font-size: 0.65rem; color: var(--muted); margin-top: 0.15rem !important; }
 .k-llm { color: var(--sky); }
 .k-code { color: rgba(255, 255, 255, 0.45); }
@@ -165,7 +158,6 @@
 .card.human-card { border-color: rgba(250, 204, 21, 0.6); background: rgba(250, 204, 21, 0.04); }
 .card .tag:not(.tadk):not(.tlg) { color: var(--muted); }
 .tbl.policy { font-size: 0.72rem; margin-top: 0.6rem; }
-.glabel { width: 6.2rem; }
 .tbl.policy td, .tbl.policy th { padding: 0.18rem 0.45rem; }
 
 /* ADK identity (Google colours, from the ADK logo) */
@@ -202,3 +194,26 @@
 .slidev-layout img.evo.tall { height: 19.05rem; }
 .beforeafter:has(img.evo.tall) img.evo { align-self: flex-start; }
 .slidev-layout .evonew { font-size: 0.95rem; color: #ff4f00; font-weight: 600; }
+
+/* Last slide: links on the left, a QR code to the repo on the right */
+.qa { display: flex; align-items: center; justify-content: center; gap: 4rem; margin-top: 1.5rem; }
+.qa .srcs { margin-top: 0; text-align: left; }
+.qa .qr { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+.qa .qr img { width: 12rem; height: 12rem; border-radius: 6px; }
+.qa .qr figcaption { font-size: 0.75rem; color: var(--muted); font-family: var(--slidev-code-font-family, monospace); }
+
+/* v4-graph: the change_order workflow as a graph */
+.wf { margin-bottom: 0.6rem; }
+.wf svg { width: 100%; height: auto; display: block; }
+.wf text { font-family: var(--slidev-code-font-family, monospace); text-anchor: middle; }
+.wf .wf-t { font-size: 15px; fill: rgba(255, 255, 255, 0.92); }
+.wf .wf-l { font-size: 12px; fill: var(--muted); letter-spacing: 0.04em; }
+.wf .wf-title { font-size: 15px; fill: rgba(255, 255, 255, 0.92); text-anchor: start; }
+.wf .wf-sub { font-size: 13px; fill: var(--muted); text-anchor: start; }
+.wf .wf-frame { fill: rgba(255, 255, 255, 0.02); stroke: rgba(255, 255, 255, 0.3); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.wf .wf-llm { fill: rgba(56, 189, 248, 0.08); stroke: var(--sky); stroke-width: 2; }
+.wf .wf-code { fill: rgba(255, 255, 255, 0.03); stroke: rgba(255, 255, 255, 0.45); stroke-width: 2; }
+.wf .wf-human { fill: rgba(250, 204, 21, 0.08); stroke: var(--amber); stroke-width: 2; }
+.wf .wf-start { fill: rgba(255, 255, 255, 0.7); }
+.wf .wf-e { fill: none; stroke: rgba(255, 255, 255, 0.55); stroke-width: 1.5; }
+.wf .wf-head { fill: rgba(255, 255, 255, 0.7); }

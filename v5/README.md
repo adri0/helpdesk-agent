@@ -4,7 +4,7 @@ v4 forgets the customer as soon as a conversation ends. v5 remembers them, using
 
 | What | Where it's kept | Lives for | In v5 |
 |---|---|---|---|
-| The customer's language | State, `user:language` | This customer, across all their sessions | `remember_language` on the coordinator sets it; every specialist's instruction reads `{user:language?}` |
+| The customer's language | State, `user:language` | This customer, across all their sessions | `remember_language` on the coordinator sets it; every agent's instruction, the coordinator's included, reads `{user:language?}` |
 | Past tickets | Memory | Searchable from any later session | `SaveToMemoryPlugin` stores each conversation; `billing` searches it with `load_memory` |
 | The pending order change | State, `order_change` (no prefix) | This session | Unchanged from v4. It must survive the confirmation pause, which ends the run |
 | A tool-call counter | State, `temp:tool_calls` | This run only, never saved | `ToolAuditPlugin` counts calls and prints the total after each run |
@@ -14,7 +14,7 @@ The agents, the `change_order` workflow and the policy are the same as in v4.
 ```
 v5/
 ├── helpdesk/
-│   ├── agent.py                  # the coordinator (now with remember_language) and the App with SaveToMemoryPlugin (new)
+│   ├── agent.py                  # the coordinator (now with remember_language and LANGUAGE) and the App with SaveToMemoryPlugin (new)
 │   ├── specialists.py            # billing (now with load_memory) and tech, LANGUAGE in their instructions (new)
 │   ├── config.py                 # MODEL
 │   ├── plugins.py                # SaveToMemoryPlugin and the temp: counter (new)
@@ -89,7 +89,7 @@ cp helpdesk/.env.example helpdesk/.env   # then put your GOOGLE_API_KEY in it
 
 ## What the trace shows (verified with `--offline --confirm yes`, google-adk 2.16.0)
 
-The same customer writes twice, in two new sessions. The fake models can't translate, so they mark a reply `[in Polish]` when the instruction ADK sent them says the preferred language is Polish.
+The same customer writes twice, in two new sessions. The fake models can't translate, so they mark a reply `[in Polish]` when the instruction ADK sent them gives Polish as the customer's chosen language.
 
 ```
 === new session · state at start: {}

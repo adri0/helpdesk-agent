@@ -31,7 +31,7 @@ class ScriptedLlm(BaseLlm):
     ) -> AsyncGenerator[LlmResponse, None]:
         # The instruction ADK sent, after filling in {user:language?} from state.
         instruction = str(llm_request.config.system_instruction or "")
-        known = re.search(r"preferred language is: (\w+)\.", instruction)
+        known = re.search(r"chosen language for every reply: (\w+)\.", instruction)
         tag = f"[in {known.group(1)}] " if known else ""  # a fake model can't translate
         last = llm_request.contents[-1].parts[0]
         if last.function_response:
