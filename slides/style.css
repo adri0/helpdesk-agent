@@ -34,6 +34,8 @@
 .slidev-layout .slidev-code-wrapper { margin: 0; min-width: 0; }
 .code-sm { --slidev-code-font-size: 11px; --slidev-code-line-height: 16px; }
 .code-lg { --slidev-code-font-size: 14px; --slidev-code-line-height: 21px; }
+/* long traces (a blank line between Events): a little less line height to fit the slide */
+.code-sm.code-tall { --slidev-code-line-height: 14px; --prism-line-height: 14px; }
 
 /* layouts */
 .two { display: grid; grid-template-columns: 17rem 1fr; gap: 1.75rem; align-items: start; }
@@ -84,9 +86,7 @@
   font-size: 0.85rem; text-align: center; line-height: 1.3;
 }
 .node.llm, .node.acc { border-color: var(--sky); background: rgba(56, 189, 248, 0.06); }
-.arr::before, .arrd::before { color: var(--muted); font-size: 1.1rem; }
-.arr::before { content: "→"; }
-.arrd::before { content: "↓"; }
+.arr::before { content: "→"; color: var(--muted); font-size: 1.1rem; }
 .slidev-layout .loopnote { margin-top: 1rem !important; color: var(--sky); }
 
 /* spectrum */
@@ -113,12 +113,6 @@
 .tbl { font-size: 0.8rem; margin-top: 0.5rem; }
 .hooktbl th { font-size: 0.95rem; }
 
-/* big picture */
-.bp { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; margin-top: 0.5rem; }
-.down { display: flex; align-items: center; gap: 0.5rem; }
-.down .small { color: var(--muted); }
-.bar { padding: 0.55rem 1rem; border: 2px solid var(--sky); border-radius: 0.5rem; background: rgba(56, 189, 248, 0.06); font-size: 0.85rem; }
-.svcs { display: flex; gap: 0.75rem; }
 
 /* framework tags */
 .tag { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; align-self: flex-start; margin-bottom: 0.25rem; }
@@ -179,3 +173,6 @@
 .gbar span:nth-child(2) { background: #34a853; }
 .gbar span:nth-child(3) { background: #fbbc04; }
 .gbar span:nth-child(4) { background: #ea4335; }
+
+/* evolution sketch: one version's column of helpdesk-evolution.svg */
+.slidev-layout img.evo { height: 9.5rem; align-self: center; margin-bottom: 0.4rem; }

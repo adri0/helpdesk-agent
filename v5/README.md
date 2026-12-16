@@ -94,24 +94,31 @@ The same customer writes twice, in two new sessions. The fake models can't trans
 ```
 === new session · state at start: {}
 USER: I'd like to return order A-1042, the shoes don't fit. Please reply in Polish from now on.
+
 Event 1 · node=helpdesk · author=helpdesk
   tool call     remember_language({"language": "Polish"})
 [tool_audit] helpdesk → remember_language({"language": "Polish"})
+
 Event 2 · node=helpdesk · author=helpdesk
   tool result   {"remembered": "Polish"}
   state_delta   {"user:language": "Polish"}
+
 Event 3 · node=helpdesk · author=helpdesk
   tool call     transfer_to_agent({"agent_name": "billing"})
 [tool_audit] helpdesk → transfer_to_agent({"agent_name": "billing"})
+
 Event 4 · node=helpdesk · author=helpdesk
   tool result   {"result": null}
   transfer      → billing
+
 Event 5 · node=billing · author=billing
   tool call     change_order({"order_id": "A-1042", "action": "return"})
 [tool_audit] billing → change_order({"order_id": "A-1042", "action": "return"})
+
 Event 6 · node=check_order · author=change_order
   route         POSSIBLE
   state_delta   {"order_change": {"action": "return", "order_id": "A-1042", "amount_eur": 59.9, "delivered_on": "202
+
 Event 7 · node=confirm · author=change_order
   PAUSED        waiting for the customer to confirm
 [tool_audit] 3 tool call(s) in this run
@@ -119,14 +126,17 @@ Event 7 · node=confirm · author=change_order
   HELPDESK: Order A-1042 was delivered on 2026-12-06. I can start a return: you'll get a prepaid return label, and we refund 59.90 EUR once the item reaches our warehouse. Shall I go ahead? (yes/no)
   USER: yes
   (the answer resumes the paused workflow in the same session)
-
 [tool_audit] billing → change_order({"order_id": "A-1042", "action": "return"})
+
 Event 8 · node=apply_change · author=change_order
   state_delta   {"order_change_status": "return_created"}
+
 Event 9 · node=report · author=change_order
   output        {"outcome": "done", "action": "return_created", "order_id": "A-1042", "return_id": "R-A-1042", "labe
+
 Event 10 · node=billing · author=billing
   tool result   {"outcome": "done", "action": "return_created", "order_id": "A-1042", "return_id": "R-A-10
+
 Event 11 · node=billing · author=billing
   text          [in Polish] Your return R-A-1042 is open. Print your label at https://shop.example/returns/R-A-1042/label.pdf;
   state_delta   {"last_reply": "[in Polish] Your return R-A-1042 is open. Print your label at https://shop.example/r
@@ -134,17 +144,22 @@ Event 11 · node=billing · author=billing
 
 === new session · state at start: {"user:language": "Polish"}
 USER: Hi again, any news on the return for A-1042 from last time?
+
 Event 1 · node=helpdesk · author=helpdesk
   tool call     transfer_to_agent({"agent_name": "billing"})
 [tool_audit] helpdesk → transfer_to_agent({"agent_name": "billing"})
+
 Event 2 · node=helpdesk · author=helpdesk
   tool result   {"result": null}
   transfer      → billing
+
 Event 3 · node=billing · author=billing
   tool call     load_memory({"query": "A-1042"})
 [tool_audit] billing → load_memory({"query": "A-1042"})
+
 Event 4 · node=billing · author=billing
   tool result   2 memories, e.g. '[in Polish] Your return R-A-1042 is open. Print your label a'
+
 Event 5 · node=billing · author=billing
   text          [in Polish] Yes, I found it: in our last conversation you opened return R-A-1042. We'll refund you as soon as 
   state_delta   {"last_reply": "[in Polish] Yes, I found it: in our last conversation you opened return R-A-1042. We

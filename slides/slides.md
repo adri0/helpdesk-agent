@@ -157,6 +157,7 @@ routeAlias: agent
 
 <div class="two widecode">
 <div class="col">
+<img class="evo" src="/evolution-v1.svg" alt="v1: one agent with an order tool">
 <p class="pt"><b>instruction</b>: the system prompt, can read state like {last_reply}</p>
 <p class="pt"><b>model</b>: a Gemini id, or another provider via LiteLLM</p>
 <p class="pt"><b>tools</b>: functions the model may call</p>
@@ -172,7 +173,7 @@ routeAlias: agent
 </div>
 
 <!--
-This is a complete, runnable agent. Put it in agent.py inside a folder, run ‘adk web’ from the parent folder, and you get a chat UI with an event inspector. This is v1 of the helpdesk agent we build through the talk, imported straight from the repo. Click through: instruction, model, tools, output_key. Note output_key: the agent’s final answer is written to session state under ‘last_reply’, where later agents or workflow nodes can read it. That is the simplest way agents pass data to each other. Instructions can template state values with curly braces, for example {last_reply}. output_schema (not shown) forces structured output. Verify before presenting: the 2.0 Agent constructor changed in a few places compared to 1.x LlmAgent; check adk.dev for exact parameter names.
+The diagram is v1 in the evolution sketch: one agent with one tool. Later versions add to it, with each version's new parts in orange. This is a complete, runnable agent. Put it in agent.py inside a folder, run ‘adk web’ from the parent folder, and you get a chat UI with an event inspector. This is v1 of the helpdesk agent we build through the talk, imported straight from the repo. Click through: instruction, model, tools, output_key. Note output_key: the agent’s final answer is written to session state under ‘last_reply’, where later agents or workflow nodes can read it. That is the simplest way agents pass data to each other. Instructions can template state values with curly braces, for example {last_reply}. output_schema (not shown) forces structured output. Verify before presenting: the 2.0 Agent constructor changed in a few places compared to 1.x LlmAgent; check adk.dev for exact parameter names.
 -->
 
 ---
@@ -190,15 +191,18 @@ routeAlias: events
 
 <div class="code-sm">
 
-```text {*|3-4|5-6|7-8|9-11}
+```trace {*|3-4|6-7|9-10|12-14}
 USER: Where is my order A-1042?
 
 Event 1 · author=user
   text          Where is my order A-1042?
+
 Event 2 · author=helpdesk
   tool call     lookup_order({"order_id": "A-1042"})
+
 Event 3 · author=helpdesk
   tool result   {"order_id": "A-1042", "status": "shipped", "carrier": "DHL", "eta": "Dec 12", "total_eur": 59.9}
+
 Event 4 · author=helpdesk
   text          Good news: order A-1042 has shipped with DHL and should arrive by Dec 12.
   state_delta   {"last_reply": "Good news: order A-1042 has shipped with DHL and should arrive by Dec 12."}
@@ -248,32 +252,6 @@ This is how trace.py runs the agent, and roughly what adk web and adk run do for
 -->
 
 ---
-routeAlias: bigpic
----
-
-# One picture of ADK
-
-<div class="bp">
-<div class="flow">
-<div class="node dk">Runner</div><div class="arr"></div>
-<div class="node dk acc">Workflow or Agent</div><div class="arr"></div>
-<div class="node dk">Tools and sub-agents</div>
-</div>
-<div class="down"><div class="arrd"></div><p class="small dkl">every step emits</p></div>
-<div class="bar">Events: messages, tool calls, results, state_delta, route</div>
-<div class="down"><div class="arrd"></div><p class="small dkl">persisted by services</p></div>
-<div class="svcs">
-<div class="node dk">Session and State</div>
-<div class="node dk">Memory</div>
-<div class="node dk">Artifacts</div>
-</div>
-</div>
-
-<!--
-Section 1 in one picture, and the map for the rest of the talk. The Runner executes a root, which is either an agent or a workflow. The root calls tools and other agents. Every step emits an Event. Events are persisted by pluggable services: session and state, memory, artifacts. Callbacks and plugins hook into every arrow on this diagram. If people remember one slide from the talk, it should be this one.
--->
-
----
 routeAlias: tools
 ---
 
@@ -320,8 +298,15 @@ Section 2: giving the agent capabilities. Recap from v1: ADK reads the function 
 routeAlias: mcp
 ---
 
-# An MCP server plugs in like any other tool
+# v2, a new capability: answering how-to questions
 
+<div class="two widecode">
+<div class="col">
+<img class="evo" src="/evolution-v2.svg" alt="v2: the agent gets MCP tools and a guardrail, new parts in orange">
+<p class="pt"><b>New in v2</b>: help articles from an MCP server, and a card-number guardrail</p>
+<p class="pt">The MCP server plugs in like any other tool</p>
+</div>
+<div class="col">
 <div class="code-sm">
 
 ```python {*|1-9|11}
@@ -344,9 +329,11 @@ help_articles = McpToolset(
 <p class="pt">The server is a tiny local script that the agent starts over stdio: nothing is hosted</p>
 <p class="pt">A remote server only changes the connection params</p>
 <p class="pt">The agent then uses <b>search_help_articles</b> exactly like <b>lookup_order</b></p>
+</div>
+</div>
 
 <!--
-In ADK, an MCP server's tools plug in through McpToolset. help_articles is a toolset that starts a tiny local MCP server, help_articles_mcp.py, over stdio, and exposes its search_help_articles tool. Nothing is hosted; a remote server would only change the connection params. The change to agent.py is one line: help_articles joins lookup_order in the tools list. How to write an MCP server is not covered here; help_articles_mcp.py is in the repo for anyone curious. Note: ADK 2.16 installs MCP 2.x, where FastMCP is renamed MCPServer; many tutorials still show the 1.x name.
+v2 gives the agent a new capability: besides questions about an order, it can now answer how-to questions from the shop's help articles. In the evolution sketch, the new parts are in orange: the MCP tools, and the card-number guardrail we'll see in two slides. In ADK, an MCP server's tools plug in through McpToolset. help_articles is a toolset that starts a tiny local MCP server, help_articles_mcp.py, over stdio, and exposes its search_help_articles tool. Nothing is hosted; a remote server would only change the connection params. The change to agent.py is one line: help_articles joins lookup_order in the tools list. How to write an MCP server is not covered here; help_articles_mcp.py is in the repo for anyone curious. Note: ADK 2.16 installs MCP 2.x, where FastMCP is renamed MCPServer; many tutorials still show the 1.x name.
 -->
 
 ---
@@ -357,15 +344,19 @@ routeAlias: mcp-trace
 
 <div class="code-sm">
 
-```text {*|4-6|7-8|9-10}
+```trace {*|6-8|10-11|13-14}
 USER: How do I change my delivery address?
+
 Event 1 · author=user
   text          How do I change my delivery address?
+
 Event 2 · author=helpdesk
   tool call     search_help_articles({"query": "How do I change my delivery address?"})
-  [tool_audit] helpdesk → search_help_articles({"query": ...})
+[tool_audit] helpdesk → search_help_articles({"query": ...})
+
 Event 3 · author=helpdesk
   tool result   {"content": [{"type": "text", "text": "{\n  \"title\": \"Changing your delivery address\", ...
+
 Event 4 · author=helpdesk
   text          You can change the address until the order ships: open My orders, pick the order and choose Edit address.
 ```
@@ -524,23 +515,29 @@ routeAlias: trace-subagents
 
 # With sub_agents, control moves to billing
 
-<div class="code-sm">
+<div class="code-sm code-tall">
 
-```text {*|3-4|5-8|9-14}
+```trace {*|3-4|6-12|14-22}
 USER: Where is my order A-1042?
+
 Event 1 · author=user
   text          Where is my order A-1042?
+
 Event 2 · author=helpdesk
   tool call     transfer_to_agent({"agent_name": "billing"})
 [tool_audit] helpdesk → transfer_to_agent({"agent_name": "billing"})
+
 Event 3 · author=helpdesk
   tool result   {"result": null}
   transfer      → billing
+
 Event 4 · author=billing
   tool call     lookup_order({"order_id": "A-1042"})
 [tool_audit] billing → lookup_order({"order_id": "A-1042"})
+
 Event 5 · author=billing
   tool result   {"order_id": "A-1042", "status": "shipped", ...}
+
 Event 6 · author=billing
   text          Order A-1042 has shipped and should arrive by Dec 12.
 ```
@@ -562,16 +559,20 @@ routeAlias: trace-agenttool
 
 <div class="code-sm">
 
-```text {*|3-5|6|7-10}
+```trace {*|6-8|9|11-15}
 USER: Where is my order A-1042?
+
 Event 1 · author=user
   text          Where is my order A-1042?
+
 Event 2 · author=helpdesk
   tool call     billing({"request": "Where is my order A-1042?"})
 [tool_audit] helpdesk → billing({"request": "Where is my order A-1042?"})
 [tool_audit] billing → lookup_order({"order_id": "A-1042"})
+
 Event 3 · author=helpdesk
   tool result   {"result": "Order A-1042 has shipped and should arrive by Dec 12."}
+
 Event 4 · author=helpdesk
   text          Order A-1042 has shipped and should arrive by Dec 12.
 ```
@@ -757,27 +758,32 @@ routeAlias: v4-trace
 
 # The pause and the resume, in the trace
 
-<div class="code-sm">
+<div class="code-sm code-tall">
 
-```text {*|1-2|3-5|6-7|10-13|14-17}
+```trace {*|1-2|4-6|8-9|11-13|15-19|21-25}
 Event 3 · node=billing · author=billing
   tool call     change_order({"order_id": "A-1043", "action": "cancel"})
+
 Event 4 · node=check_order · author=change_order
   route         POSSIBLE
   state_delta   {"order_change": {"action": "cancel", "order_id": "A-1043", "amount_eur": 120.0}}
+
 Event 5 · node=confirm · author=change_order
   PAUSED        waiting for the customer to confirm
 
   USER: yes
   (the answer resumes the paused workflow in the same session)
-
 [tool_audit] billing → change_order({"order_id": "A-1043", "action": "cancel"})
+
 Event 6 · node=apply_change · author=change_order
   state_delta   {"order_change_status": "cancelled"}
+
 Event 7 · node=report · author=change_order
   output        {"outcome": "done", "action": "cancelled", "order_id": "A-1043", "refund_eur": 120.0}
+
 Event 8 · node=billing · author=billing
   tool result   {"outcome": "done", "action": "cancelled", "order_id": "A-1043", "refund_eur": 120.0}
+
 Event 9 · node=billing · author=billing
   text          Done: order A-1043 is cancelled, and 120.00 EUR is on its way back to you.
 ```
@@ -883,7 +889,7 @@ LANGUAGE = (
 
 <div class="code-sm">
 
-```text
+```trace
 === new session · state at start: {"user:language": "Polish"}
 USER: Hi again, any news on the return for A-1042 from last time?
 ```
@@ -925,9 +931,10 @@ class SaveToMemoryPlugin(BasePlugin):
 
 <div class="code-sm">
 
-```text
+```trace
 Event 3 · node=billing · author=billing
   tool call     load_memory({"query": "A-1042"})
+
 Event 4 · node=billing · author=billing
   tool result   2 memories, e.g. '[in Polish] Your return R-A-1042 is open. Print your label a'
 ```
@@ -972,7 +979,7 @@ routeAlias: temp
 </div>
 <div class="col code-sm">
 
-```text
+```trace
 Event 7 · node=confirm · author=change_order
   PAUSED        waiting for the customer to confirm
 [tool_audit] 3 tool call(s) in this run

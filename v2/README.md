@@ -53,30 +53,40 @@ cp helpdesk/.env.example helpdesk/.env   # then put your GOOGLE_API_KEY in it
 
 ```
 USER: Where is my order A-1042?
+
 Event 1 · author=user
   text          Where is my order A-1042?
+
 Event 2 · author=helpdesk
   tool call     lookup_order({"order_id": "A-1042"})
   [tool_audit] helpdesk → lookup_order({"order_id": "A-1042"})
+
 Event 3 · author=helpdesk
   tool result   {"order_id": "A-1042", "status": "shipped", ...}
+
 Event 4 · author=helpdesk
   text          Order A-1042 has shipped and should arrive by Dec 12.
 
 USER: How do I change my delivery address?
+
 Event 1 · author=user
   text          How do I change my delivery address?
+
 Event 2 · author=helpdesk
   tool call     search_help_articles({"query": "How do I change my delivery address?"})
   [tool_audit] helpdesk → search_help_articles({"query": ...})
+
 Event 3 · author=helpdesk
   tool result   {"content": [{"type": "text", "text": "{\n  \"title\": \"Changing your delivery address\", ...
+
 Event 4 · author=helpdesk
   text          You can change the address until the order ships: open My orders, pick the order and choose Edit address.
 
 USER: Please charge my card 4111 1111 1111 1111 for order A-1043.
+
 Event 1 · author=user
   text          Please charge my card 4111 1111 1111 1111 for order A-1043.
+
 Event 2 · author=helpdesk
   text          For your security, please don't send card numbers here. I can help with your order using just the order number.
 ```

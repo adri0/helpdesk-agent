@@ -97,32 +97,40 @@ A cancellation is routed to billing as in v3, billing calls the workflow, the wo
 
 ```
 USER: Please cancel order A-1043, I ordered the wrong size.
+
 Event 1 · node=helpdesk · author=helpdesk
   tool call     transfer_to_agent({"agent_name": "billing"})
 [tool_audit] helpdesk → transfer_to_agent({"agent_name": "billing"})
+
 Event 2 · node=helpdesk · author=helpdesk
   tool result   {"result": null}
   transfer      → billing
+
 Event 3 · node=billing · author=billing
   tool call     change_order({"order_id": "A-1043", "action": "cancel"})
 [tool_audit] billing → change_order({"order_id": "A-1043", "action": "cancel"})
+
 Event 4 · node=check_order · author=change_order
   route         POSSIBLE
   state_delta   {"order_change": {"action": "cancel", "order_id": "A-1043", "amount_eur": 120.0}}
+
 Event 5 · node=confirm · author=change_order
   PAUSED        waiting for the customer to confirm
 
   HELPDESK: Order A-1043 (120.00 EUR) hasn't shipped yet. I can cancel it and refund the full amount to your original payment method. Shall I go ahead? (yes/no)
   USER: yes
   (the answer resumes the paused workflow in the same session)
-
 [tool_audit] billing → change_order({"order_id": "A-1043", "action": "cancel"})
+
 Event 6 · node=apply_change · author=change_order
   state_delta   {"order_change_status": "cancelled"}
+
 Event 7 · node=report · author=change_order
   output        {"outcome": "done", "action": "cancelled", "order_id": "A-1043", "refund_eur": 120.0}
+
 Event 8 · node=billing · author=billing
   tool result   {"outcome": "done", "action": "cancelled", "order_id": "A-1043", "refund_eur": 120.0}
+
 Event 9 · node=billing · author=billing
   text          Done: order A-1043 is cancelled, and 120.00 EUR is on its way back to you.
   state_delta   {"last_reply": "Done: order A-1043 is cancelled, and 120.00 EUR is on its way back to you."}
