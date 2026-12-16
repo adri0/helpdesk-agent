@@ -16,7 +16,7 @@ routeAlias: cover
 
 Helpdesk agent, built step by step with ADK
 
-<div class="cover-by">Adriano Oliveira · ING · 2026-12-16</div>
+<div class="cover-by">Adriano Oliveira · ING · 16 Dec 2026</div>
 
 <!--
 Welcome. This talk is for people who build with LLMs, from those who have shipped agents to those who have only called a chat API. Goal: by the end you should understand how ADK thinks (events, state, agents and workflows), and know where it fits among agent frameworks. Everything here reflects ADK 2.x (2.16 in Python as of early December 2026). Many tutorials online still show 1.x APIs.
