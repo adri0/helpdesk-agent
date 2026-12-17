@@ -1,6 +1,6 @@
 # Helpdesk agent
 
-A support-ticket helpdesk agent built with [Google ADK](https://adk.dev) 2.x, one version at a time, as the running example for a talk on ADK.
+A support-ticket helpdesk agent built with [Google ADK](https://adk.dev), one version at a time, as the running example for [PyData Warsaw #37 talk](https://www.meetup.com/pydata-warsaw/events/317669696/).
 
 | Version | What it adds | Concept |
 |---|---|---|
